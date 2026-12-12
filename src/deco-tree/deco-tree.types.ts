@@ -7,6 +7,9 @@ export const ORNAMENT_KINDS = [
   'gift',
   'candy',
   'snow',
+  'hat',
+  'champagne',
+  'money',
 ] as const;
 export type OrnamentKind = (typeof ORNAMENT_KINDS)[number];
 
