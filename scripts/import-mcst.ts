@@ -22,7 +22,7 @@ async function main() {
   const [path, ...flags] = process.argv.slice(2);
   const companyFlags = {
     '--tpg': 'TPG',
-    '--tppi': 'TPPI',
+    '--tpi': 'TPI',
     '--em': 'EM',
   } as const;
   const companyOptions = flags.filter(
@@ -41,21 +41,30 @@ async function main() {
     )
   ) {
     throw new Error(
-      'Usage: npm run import:mcst -- <workbook.xlsx> [--tpg|--tppi|--em] [--apply]',
+      'Usage: npm run import:mcst -- <workbook.xlsx> [--tpg|--tpi|--em] [--apply]',
     );
   }
   const trustedDomains = {
     MCST: [],
     TPG: ['techpack.mn', 'mcst.mn'],
-    TPPI: ['powerintel.mn'],
+    TPI: ['powerintel.mn'],
     EM: ['emconsulting.mn'],
   }[company];
   const strict = company === 'MCST';
-  const combinedRoster = company === 'TPPI' || company === 'EM';
+  const combinedRoster = company === 'TPI' || company === 'EM';
   const employees = JSON.parse(
-    execFileSync('python3', [join(__dirname, 'read-mcst.py'), path, company], {
-      encoding: 'utf8',
-    }),
+    // Excel-ийн sheet нэр нь хуучнаараа "TPPI"
+    execFileSync(
+      'python3',
+      [
+        join(__dirname, 'read-mcst.py'),
+        path,
+        company === 'TPI' ? 'TPPI' : company,
+      ],
+      {
+        encoding: 'utf8',
+      },
+    ),
   ) as McstEmployee[];
   if (!employees.length) throw new Error('Roster has no employees');
 
