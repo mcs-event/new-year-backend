@@ -19,6 +19,10 @@ export class OrnamentEntity {
   @Prop({ required: true })
   senderName: string;
 
+  /** Өлгөх үеийн компани (TPG, MCST…) — захиа нээхэд badge болж харагдана */
+  @Prop()
+  senderCompany?: string;
+
   @Prop({ required: true })
   anonymous: boolean;
 

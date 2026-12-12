@@ -17,6 +17,8 @@ export interface OrnamentView {
   kind: OrnamentKind;
   /** Нэрээ нуусан бол null */
   authorName: string | null;
+  /** Илгээгчийн компани; нэрээ нуусан эсвэл мэдэгдэхгүй бол null */
+  authorCompany: string | null;
   /** Зөвхөн модны эзэнд буцаана */
   message?: string;
   createdAt: Date;
@@ -33,6 +35,8 @@ export interface PersonView {
   name: string;
   /** Ижил нэртэй хүмүүсийг ялгахад */
   email: string;
+  /** Компаниар шүүхэд (TPG, MCST, EM, TPI…) */
+  company: string | null;
   ornamentCount: number;
 }
 

@@ -33,7 +33,7 @@ export class DecoTreeService {
     const [users, counts] = await Promise.all([
       this.users
         .find({ id: { $ne: meId } })
-        .select('id name email -_id')
+        .select('id name email company -_id')
         .sort({ name: 1 })
         .lean(),
       this.ornaments.aggregate<{ _id: string; count: number }>([
@@ -45,6 +45,7 @@ export class DecoTreeService {
       id: user.id,
       name: user.name,
       email: user.email,
+      company: user.company ?? null,
       ornamentCount: countByOwner.get(user.id) ?? 0,
     }));
   }
@@ -78,7 +79,10 @@ export class DecoTreeService {
     if (ownerId === me.sub) {
       throw new BadRequestException('Өөрийн модонд өлгөх боломжгүй');
     }
-    const ownerExists = await this.users.exists({ id: ownerId });
+    const [ownerExists, sender] = await Promise.all([
+      this.users.exists({ id: ownerId }),
+      this.users.findOne({ id: me.sub }).select('company -_id').lean(),
+    ]);
     if (!ownerExists) throw new NotFoundException('Мод олдсонгүй');
 
     try {
@@ -87,6 +91,7 @@ export class DecoTreeService {
         ownerId,
         senderId: me.sub,
         senderName: me.name,
+        senderCompany: sender?.company,
         anonymous: input.anonymous,
         kind: input.kind,
         message: input.message,
@@ -109,6 +114,7 @@ function toView(item: OrnamentEntity, withMessage: boolean): OrnamentView {
     id: item.id,
     kind: item.kind,
     authorName: item.anonymous ? null : item.senderName,
+    authorCompany: item.anonymous ? null : (item.senderCompany ?? null),
     message: withMessage ? item.message : undefined,
     createdAt: item.createdAt,
   };
