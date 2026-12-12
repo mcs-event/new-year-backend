@@ -14,7 +14,8 @@ export type McstEmployee = {
 export const rosterNumberFields = {
   MCST: 'mcstEmployeeNo',
   TPG: 'tpgEmployeeNo',
-  TPPI: 'tppiEmployeeNo',
+  // DB-ийн талбарын нэр хуучнаараа (өгөгдөл шилжүүлэхгүйн тулд)
+  TPI: 'tppiEmployeeNo',
   EM: 'emEmployeeNo',
 } as const;
 
