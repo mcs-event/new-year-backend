@@ -11,6 +11,12 @@ export class UserEntity {
   @Prop({ required: true })
   name: string;
 
+  /** Овог ("Овог Нэр"-ийн эхний үг). Нэг үгтэй нэрд байхгүй */
+  @Prop({ type: String }) lastName?: string | null;
+
+  /** Нэр */
+  @Prop() firstName?: string;
+
   /** Нэвтрэх имэйл (жижиг үсгээр хадгална) */
   @Prop({ required: true, unique: true, lowercase: true, trim: true })
   email: string;

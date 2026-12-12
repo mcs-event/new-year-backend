@@ -6,6 +6,7 @@ import {
   type McstEmployee,
   type RosterCompany,
 } from '../src/db/mcst';
+import { splitName } from '../src/db/names';
 import { UserEntity, UserSchema } from '../src/db/schemas';
 
 export async function importMcstUsers(
@@ -97,6 +98,7 @@ export async function importMcstUsers(
             zodiac: employee.zodiac,
             position: employee.position,
             initials: initialsOf(name),
+            ...splitName(name),
             company,
             department: employee.department,
             hiredOn: employee.hiredOn,
