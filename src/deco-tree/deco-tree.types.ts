@@ -1,14 +1,14 @@
 // Deco My Tree API төрлүүд (frontend: src/features/deco-tree/types.ts-тэй ижил)
 
 export const ORNAMENT_KINDS = [
-  'bauble',
-  'star',
-  'bell',
-  'gift',
   'candy',
-  'snow',
-  'hat',
-  'champagne',
+  'snowman',
+  'stocking',
+  'bauble',
+  'wreath',
+  'cake',
+  'gingerbread',
+  'bow',
   'money',
 ] as const;
 export type OrnamentKind = (typeof ORNAMENT_KINDS)[number];
