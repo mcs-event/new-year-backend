@@ -23,12 +23,21 @@ export interface UserJwtPayload {
   role: 'user';
   /** isAdmin — dev хэрэгсэл (цаг солих, хариу харах, test хэрэглэгч) */
   dev?: boolean;
+  /** users.tokenVersion — нууц үг солигдвол таарахгүй болж токен хүчингүй болно */
+  ver?: number;
 }
 
 /**
- * POST /auth/check хариу: `register` — нууц үг хараахан үүсгээгүй (шинэ хэрэглэгч),
- * `login` — нууц үгээрээ нэвтэрнэ.
+ * POST /auth/check хариу: `register` — нууц үг хараахан үүсгээгүй (шинэ хэрэглэгч: мэйлээр код авч
+ * нууц үг үүсгэнэ), `login` — нууц үгээрээ нэвтэрнэ.
  */
 export interface EmailCheckResult {
   next: 'register' | 'login';
+}
+
+/** POST /auth/otp/request хариу: код илгээгдсэн; дахин хүсэх хүртэл ба код хүчинтэй секунд */
+export interface OtpRequestResult {
+  sent: true;
+  resendAfter: number;
+  expiresIn: number;
 }

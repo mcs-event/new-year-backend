@@ -7,12 +7,20 @@ import {
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { normalizeEmail, passwordProblem } from './email';
-import type { EmailCheckResult, UserLoginResult } from './auth.types';
+import { normalizeOtpCode } from './otp';
+import type {
+  EmailCheckResult,
+  OtpRequestResult,
+  UserLoginResult,
+} from './auth.types';
 
 /**
  * Имэйл + нууц үгээр нэвтрэх:
  * 1) POST /auth/check — имэйл шинэ үү (нууц үг үүсгэнэ) эсвэл нууц үгтэй юу (нэвтэрнэ)
- * 2) POST /auth/register эсвэл POST /auth/login — JWT (7 хоног) буцаана.
+ * 2) POST /auth/login — нууц үгээр нэвтэрч JWT (7 хоног) авна.
+ * Шинэ хэрэглэгч: POST /auth/register — шинэ нууц үг → JWT (нууц үгтэй бол 409).
+ * Нууц үгээ мартсан: POST /auth/reset-request — админд хүсэлт үлдээнэ, админ шинэ нууц үг тавьж өгнө.
+ * (POST /auth/otp/* — мэйлийн кодын урсгал, одоогоор frontend ашиглахгүй.)
  * Токеныг хүсэлт бүрт `Authorization: Bearer <token>` header-ээр явуулна.
  */
 @Controller('auth')
@@ -34,6 +42,32 @@ export class AuthController {
     const problem = passwordProblem(body?.password);
     if (problem) throw new BadRequestException(problem);
     return this.authService.register(email, body.password as string);
+  }
+
+  @Post('otp/request')
+  @HttpCode(200)
+  requestOtp(@Body() body: { email?: unknown }): Promise<OtpRequestResult> {
+    return this.authService.requestOtp(this.email(body));
+  }
+
+  @Post('otp/verify')
+  @HttpCode(200)
+  verifyOtp(
+    @Body() body: { email?: unknown; code?: unknown; password?: unknown },
+  ): Promise<UserLoginResult> {
+    const email = this.email(body);
+    const code = normalizeOtpCode(body?.code);
+    if (!code) throw new BadRequestException('6 оронтой кодоо оруулна уу');
+    // Нууц үгийн дүрмийг кодыг шалгахаас өмнө — буруу нууц үг оролдлого зарцуулахгүй
+    const problem = passwordProblem(body?.password);
+    if (problem) throw new BadRequestException(problem);
+    return this.authService.verifyOtp(email, code, body.password as string);
+  }
+
+  @Post('reset-request')
+  @HttpCode(200)
+  requestReset(@Body() body: { email?: unknown }): Promise<{ ok: true }> {
+    return this.authService.requestReset(this.email(body));
   }
 
   @Post('login')

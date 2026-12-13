@@ -36,6 +36,10 @@ export class UserEntity {
   @Prop({ select: false, default: 0 }) failedLogins?: number;
   /** Энэ хугацаа хүртэл нэвтрэлт түгжээтэй */
   @Prop({ select: false }) lockedUntil?: Date;
+  /** Нууц үг солигдох бүрт нэмэгдэнэ — хуучин JWT токенууд (`ver` өөр) хүчингүй болно */
+  @Prop({ default: 0 }) tokenVersion?: number;
+  /** "Нууц үгээ мартсан" дарсан цаг — админ шинэ нууц үг тавьж өгөх хүртэл (эсвэл хаах хүртэл) */
+  @Prop() resetRequestedAt?: Date;
 
   /** Шинэ жилийн оройн ширээний дугаар (0 эсвэл байхгүй бол хуваарилаагүй).
    *  Баг гэж байхгүй: нэг ширээнд суусан хүмүүс нэг групп. */
@@ -86,6 +90,29 @@ export type ModerationEntry = {
 };
 export type UserDoc = HydratedDocument<UserEntity>;
 export const UserSchema = SchemaFactory.createForClass(UserEntity);
+
+/**
+ * Мэйлээр илгээсэн нэг удаагийн код (OTP) — мэйл бүрт нэг мөр. Кодыг өөрийг нь биш, scrypt hash-ийг хадгална.
+ * `purgeAt` дээрх TTL index хуучин мөрийг өөрөө устгана (src/auth/otp.ts дүрмүүд).
+ */
+@Schema({ collection: 'otps', versionKey: false })
+export class OtpEntity {
+  @Prop({ required: true, unique: true, lowercase: true, trim: true })
+  email: string;
+  /** Ашиглагдаагүй кодын hash; ашиглагдсан эсвэл илгээж чадаагүй бол байхгүй */
+  @Prop() codeHash?: string;
+  @Prop() expiresAt?: Date;
+  /** Энэ кодыг шалгасан тоо */
+  @Prop({ default: 0 }) attempts: number;
+  /** Сүүлд код илгээсэн цаг (60 секундын хязгаар) */
+  @Prop() sentAt?: Date;
+  /** Цагийн хязгаарын цонх (OTP_HOURLY_MAX) */
+  @Prop() windowStart?: Date;
+  @Prop({ default: 0 }) sentInWindow: number;
+  @Prop({ required: true, expires: 0 }) purgeAt: Date;
+}
+export type OtpDoc = HydratedDocument<OtpEntity>;
+export const OtpSchema = SchemaFactory.createForClass(OtpEntity);
 
 // Нэг мөртэй жижиг төлөвүүд (ticker г.м.)
 @Schema({ collection: 'appstate', versionKey: false })

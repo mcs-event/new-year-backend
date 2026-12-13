@@ -23,6 +23,9 @@ import { UserEntity } from '../db/schemas';
 /** Хайлтын үр дүнгийн дээд тоо */
 const SEARCH_LIMIT = 20;
 
+/** Нууц үг сэргээх хүсэлтийн жагсаалтын дээд тоо */
+const REQUEST_LIMIT = 50;
+
 /** Нэрийн дээд урт */
 const NAME_MAX = 60;
 
@@ -74,6 +77,41 @@ export class AdminController {
     }));
   }
 
+  /** GET /admin/reset-requests — "Нууц үгээ мартсан" дарсан хэрэглэгчид, шинэ нь эхэндээ */
+  @Get('reset-requests')
+  @Header('Cache-Control', 'no-store')
+  async resetRequests() {
+    const users = await this.users
+      .find(
+        { resetRequestedAt: { $exists: true } },
+        { _id: 0, id: 1, name: 1, email: 1, isAdmin: 1, resetRequestedAt: 1 },
+      )
+      .sort({ resetRequestedAt: -1 })
+      .limit(REQUEST_LIMIT)
+      .lean();
+    return users.map((u) => ({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      admin: !!u.isAdmin,
+      // Хүсэлт зөвхөн нууц үгтэй хэрэглэгчид үүсдэг (AuthService.requestReset)
+      hasPassword: true,
+      requestedAt: u.resetRequestedAt!.toISOString(),
+    }));
+  }
+
+  /** POST /admin/users/:id/reset-request/dismiss — хүсэлтийг нууц үг солихгүйгээр хаана */
+  @Post('users/:id/reset-request/dismiss')
+  @Header('Cache-Control', 'no-store')
+  async dismissResetRequest(@Param('id') id: string) {
+    const res = await this.users.updateOne(
+      { id },
+      { $unset: { resetRequestedAt: '' } },
+    );
+    if (!res.matchedCount) throw new NotFoundException('Хэрэглэгч олдсонгүй');
+    return { ok: true };
+  }
+
   /** POST /admin/users/:id/password { password } — админ шинэ нууц үгийг тохируулна */
   @Post('users/:id/password')
   @Header('Cache-Control', 'no-store')
@@ -98,7 +136,10 @@ export class AdminController {
           passwordHash: hashPassword(body.password as string),
           failedLogins: 0,
         },
-        $unset: { lockedUntil: '' },
+        // Нууц үг сэргээх хүсэлт (байвал) шийдэгдсэн
+        $unset: { lockedUntil: '', resetRequestedAt: '' },
+        // Хуучин нууц үгээр нэвтэрсэн бүх токен хүчингүй болно
+        $inc: { tokenVersion: 1 },
       },
     );
     return { ok: true, email: target.email };

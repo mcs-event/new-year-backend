@@ -98,10 +98,25 @@ describe('developer mode', () => {
     }) as unknown as Request;
   const clock = { 'x-dev-now': '2026-12-20T10:00:00+08:00' };
 
-  it('is on only for a signed-in admin or test account', () => {
+  beforeEach(() => {
+    jest.replaceProperty(process, 'env', {
+      ...process.env,
+      E2E_GAME_OVERRIDES: 'true',
+    });
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('is on only for an authorized signed-in account', () => {
     expect(isDevMode(req({}))).toBe(false);
     expect(isDevMode(req({}, false))).toBe(false);
     expect(isDevMode(req({}, true))).toBe(true);
+  });
+
+  it('follows the admin token flag, not the server env', () => {
+    delete process.env.E2E_GAME_OVERRIDES;
+    expect(isDevMode(req({}, true))).toBe(true);
+    expect(isDevMode(req({}, false))).toBe(false);
   });
 
   it('ignores the clock override for everyone else', () => {
