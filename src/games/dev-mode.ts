@@ -1,6 +1,14 @@
 import type { Request } from 'express';
 import type { UserRequest } from '../auth/user.guard';
 
+// e2e тестийн серверт л (prod биш + E2E_GAME_OVERRIDES=true): кодгүй нууц үг үүсгэх зэрэг
+export function gameTestOverridesEnabled(): boolean {
+  return (
+    process.env.NODE_ENV !== 'production' &&
+    process.env.E2E_GAME_OVERRIDES === 'true'
+  );
+}
+
 // Developer tools (GAMES_SPEC §11): only for signed-in admins (isAdmin).
 // The `dev` flag is set in the token at sign-in (isAdmin only), so changing
 // someone's rights takes effect at their next sign-in.

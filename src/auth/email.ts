@@ -7,7 +7,7 @@ export const PASSWORD_MIN = 4;
 export const PASSWORD_MAX = 8;
 
 /** Буруу нууц үг ийм олон удаа оруулбал данс түр түгжигдэнэ */
-export const MAX_FAILED_LOGINS = 5;
+export const MAX_FAILED_LOGINS = 7;
 /** Түгжигдэх хугацаа — 5 минут */
 export const LOCK_MS = 5 * 60 * 1000;
 

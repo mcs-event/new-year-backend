@@ -28,3 +28,16 @@ services:
       # Онооны самбарт харуулахгүй имэйлүүд (апп бүтээгчид), таслалаар
       - key: BOARD_HIDDEN_EMAILS
         sync: false
+      # Нэвтрэх код (OTP) илгээх SMTP — .env.example-ийг үз
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_SECURE
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
