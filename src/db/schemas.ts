@@ -50,6 +50,8 @@ export class UserEntity {
   @Prop() tpgEmployeeNo?: number;
   @Prop() tppiEmployeeNo?: number;
   @Prop() emEmployeeNo?: number;
+  @Prop() eschoolEmployeeNo?: number;
+  @Prop() aaEmployeeNo?: number;
   @Prop({ type: String }) birthDay?: string | null;
   @Prop({ type: String }) zodiac?: string | null;
   @Prop() position?: string;

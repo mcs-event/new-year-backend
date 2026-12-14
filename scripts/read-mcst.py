@@ -62,11 +62,100 @@ def read_combined(workbook, sheet):
         }
 
 
+def roster_date(value):
+    # JavaScript-аар хадгалсан нүд: "Fri Apr 03 1992 09:00:00 GMT+0900 (...)"
+    if isinstance(value, str) and " GMT" in value:
+        return datetime.strptime(value[4:15], "%b %d %Y").date().isoformat()
+    return date_string(value)
+
+
+def read_eschool(workbook):
+    rows = workbook["Ажилтнууд"].values
+    # Дээр нь компанийн нэртэй гарчиг, хоосон мөр байгаа: "№"-ээр эхэлсэн мөр нь толгой
+    header = next(row for row in rows if row[0] == "№")
+    columns = {name: index for index, name in enumerate(header) if name}
+    for row in rows:
+        def cell(name):
+            return row[columns[name]]
+
+        if type(cell("№")) is not int:
+            continue
+        email = cell("E-mail хаяг")
+        yield {
+            "employeeNo": cell("№"),
+            "name": f'{cell("Эцэг/эхийн нэр").strip()} {cell("Ажилтны нэр").strip()}',
+            "email": email.strip().removesuffix("/") if email else None,
+            "birthDay": roster_date(cell("Төрсөн он сар өдөр")),
+            "hiredOn": roster_date(cell("Ажилд орсон огноо")),
+            "department": "",
+            "position": cell("Албан тушаал").strip(),
+        }
+
+
+LATIN = {
+    "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "ye", "ё": "yo", "ж": "j",
+    "з": "z", "и": "i", "й": "i", "к": "k", "л": "l", "м": "m", "н": "n", "о": "o",
+    "ө": "u", "п": "p", "р": "r", "с": "s", "т": "t", "у": "u", "ү": "u", "ф": "f",
+    "х": "kh", "ц": "ts", "ч": "ch", "ш": "sh", "щ": "sh", "ъ": "", "ы": "y", "ь": "i",
+    "э": "e", "ю": "yu", "я": "ya",
+}
+
+
+def aa_email(first_name):
+    # AA-д имэйл байхгүй: нэрийг латинаар бичээд @artiors.mn (жишээ нь nyamdavaa@artiors.mn)
+    return "".join(LATIN[letter] for letter in first_name.lower()) + "@artiors.mn"
+
+
+def birthday_from_register(register):
+    # Регистрийн дугаар: 2 үсэг + YYMMDD..., 2000 оноос хойш төрсөн бол сар дээр 20 нэмэгддэг
+    year, month, day = (int(register[i:i + 2]) for i in (2, 4, 6))
+    century = 2000 if month > 20 else 1900
+    return date(century + year, month % 20, day).isoformat()
+
+
+def aa_hired(value):
+    if isinstance(value, (date, datetime)):
+        return date_string(value)
+    # "5/2/23" (сар/өдөр/жил), эсвэл "2022/4/1 FP,\n2023/9/26 AA": AA-д орсон огноог авна
+    parts = [part.strip(" ,") for part in str(value).split("\n")]
+    text = next((part for part in parts if part.endswith(" AA")), parts[-1]).removesuffix(" AA")
+    first, second, third = (int(part) for part in text.split("/"))
+    if first > 999:
+        return date(first, second, third).isoformat()
+    return date(2000 + third, first, second).isoformat()
+
+
+def read_aa(workbook):
+    rows = workbook["AA"].values
+    next(rows)  # Толгой: овог, нэр, Position, РД, Ажилд орсон огноо
+    employee_no = 0
+    for last_name, first_name, position, register, hired, *_ in rows:
+        if not first_name:
+            continue
+        employee_no += 1
+        first_name = first_name.strip()
+        yield {
+            "employeeNo": employee_no,
+            "name": f"{last_name.strip()} {first_name}" if last_name else first_name,
+            "email": aa_email(first_name),
+            "birthDay": birthday_from_register(register.strip()) if register else None,
+            "hiredOn": aa_hired(hired),
+            "department": "",
+            "position": " ".join((position or "").split()),
+        }
+
+
 def read(path, sheet):
     workbook = load_workbook(path, read_only=True, data_only=True)
     try:
         if sheet in ("TPPI", "EM"):
             yield from read_combined(workbook, sheet)
+            return
+        if sheet == "ESCHOOL":
+            yield from read_eschool(workbook)
+            return
+        if sheet == "AA":
+            yield from read_aa(workbook)
             return
         rows = workbook[sheet].values
         columns = {name: index for index, name in enumerate(next(rows)) if name}
