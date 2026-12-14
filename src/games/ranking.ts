@@ -7,6 +7,8 @@ export type PlayerTotals = {
   id: string;
   name: string;
   department: string | null;
+  /** Компанийн товчилсон нэр (TPG, MCST…) — нийтийн самбарт хэлтсийн оронд */
+  company?: string | null;
   isOrganizer: boolean;
   points: number;
   /** Sum of durationMs over finished games */

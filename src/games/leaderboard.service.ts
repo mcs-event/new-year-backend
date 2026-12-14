@@ -121,6 +121,7 @@ export class LeaderboardService {
           email: 1,
           name: 1,
           department: 1,
+          company: 1,
           isOrganizer: 1,
           isTest: 1,
           disqualified: 1,
@@ -136,6 +137,7 @@ export class LeaderboardService {
         id: u.id,
         name: u.name,
         department: u.department ?? null,
+        company: u.company ?? null,
         isOrganizer: !!u.isOrganizer,
         points: (loginBy.get(u.id) ?? 0) + (g?.score ?? 0),
         durationMs: g?.durationMs ?? 0,
@@ -167,7 +169,7 @@ export class LeaderboardService {
   }
 
   /**
-   * Public board: names, departments, points, places, prizes. Never emails. Places 1–50
+   * Public board: names, companies, points, places, prizes. Never emails. Places 1–50
    * only, plus the player's own row when they are further down.
    */
   async board(userId: string, now: Date) {
@@ -189,7 +191,8 @@ export class LeaderboardService {
       rows: boardRows(ranked, userId).map((p) => ({
         rank: p.rank,
         name: p.name,
-        department: p.department,
+        // Хэлтэс зарим хүнд хоосон тул нийтийн самбарт компанийн товчилсон нэрийг харуулна
+        company: p.company ?? null,
         points: p.points,
         prize: p.prize,
         organizer: p.isOrganizer,
