@@ -31,30 +31,45 @@ describe('Цасан гүйлт: course', () => {
     );
   });
 
-  it('only adds fir trees and ice after 200 m, drones after 700 m', () => {
+  it('only adds fir trees and ice after 100 m, and never drones (no duck)', () => {
     const course = day().course;
     for (const o of course) {
       if (o.kind === 'tree' || o.kind === 'ice')
-        expect(o.x).toBeGreaterThanOrEqual(200_000);
-      if (o.kind.startsWith('drone'))
-        expect(o.x).toBeGreaterThanOrEqual(700_000);
+        expect(o.x).toBeGreaterThanOrEqual(100_000);
     }
-    expect(course.some((o) => o.kind.startsWith('drone'))).toBe(true);
+    expect(course.some((o) => o.kind.startsWith('drone'))).toBe(false);
   });
 
-  it('speeds up from 7.2 to 19.8 m/s', () => {
+  it('speeds up: +1 every 6 m until 100 m, then +1 every 3 m', () => {
     expect(speedAt(0) * 60).toBe(7_200);
-    expect(speedAt(FINISH_MM) * 60).toBe(19_800);
+    expect(speedAt(100_000) * 60).toBe(8_160);
+    expect(speedAt(FINISH_MM) * 60).toBe(16_140);
   });
 
-  it('scores 1000 × √(m ÷ 2000): 500 m = 500, 1000 m = 707, 2000 m = 1000', () => {
+  it('is harder after 100 m: tighter gaps, and every course can still be run to the finish', () => {
+    for (let d = 0; d < 40; d++) {
+      const course = generateCourse(`snowrun:test-${d}`);
+      const early = course.filter((o) => o.x < 100_000);
+      const late = course.filter((o) => o.x >= 100_000);
+      expect(
+        early.every((o) => o.kind === 'gift' || o.kind === 'snowman'),
+      ).toBe(true);
+      expect(late.some((o) => o.kind === 'tree' || o.kind === 'ice')).toBe(
+        true,
+      );
+      const run = new SnowRunBot(course).play();
+      expect(run.mm).toBe(FINISH_MM);
+    }
+  });
+
+  it('scores 2 points per metre, at most 1000: 100 m = 200, 500 m = 1000', () => {
     expect(runPoints(0)).toBe(0);
-    expect(runPoints(500_999)).toBe(500);
-    expect(runPoints(1_000_000)).toBe(707);
+    expect(runPoints(100_999)).toBe(200);
+    expect(runPoints(500_000)).toBe(1000);
     expect(runPoints(2_000_000)).toBe(1000);
   });
 
-  it('can be run to the finish (2000 m = 1000 points)', () => {
+  it('can be run to the finish (500 m = 1000 points)', () => {
     const { course } = day();
     const run = new SnowRunBot(course).play();
     expect(run.mm).toBe(FINISH_MM);
@@ -73,7 +88,7 @@ describe('Цасан гүйлт: replay', () => {
     // A live run with inputs given as they happen, like the browser does
     const sim = new RunSim(course);
     const events: InputEvent[] = [];
-    const bot = new SnowRunBot(course, 300_000);
+    const bot = new SnowRunBot(course, 200_000);
     while (!sim.over) {
       for (const code of bot.decide(sim)) {
         events.push([sim.frame, code]);
@@ -81,8 +96,7 @@ describe('Цасан гүйлт: replay', () => {
       }
       sim.step();
     }
-    expect(sim.crashed).toBe(true);
-    expect(sim.mm).toBeGreaterThan(300_000);
+    expect(sim.mm).toBeGreaterThan(150_000);
     expect(replay(course, events)).toEqual(sim.result());
   });
 
@@ -128,31 +142,30 @@ describe('Цасан гүйлт: runs on the server', () => {
   const data: SnowRunData = day();
   const honest = (stop: number) => new SnowRunBot(data.course, stop).play();
 
-  it('counts the replayed distance; 3 runs, the best one counts', () => {
-    let p = startProgress();
-    const scores: number[] = [];
-    for (const [run, stop] of [
-      [0, 100_000],
-      [1, 400_000],
-      [2, 50_000],
-    ] as const) {
-      const r = honest(stop);
-      const res = snowRunMove(
-        data,
-        p,
-        { run, events: r.events, mm: r.mm },
-        (p.lastAt || 0) + r.frames * 17 + 3_000,
-      );
-      expect(res.outcome).toBe('ok');
-      p = res.progress as typeof p;
-      scores.push(res.score);
-      if (run < 2) expect(res.finished).toBeUndefined();
-      else expect(res.finished).toEqual({ score: res.score, solved: true });
-    }
-    const best = Math.max(...p.runs.map((r) => r.m));
-    expect(best).toBeGreaterThan(400);
-    expect(scores[2]).toBe(Math.round(1000 * Math.sqrt(best / 2000)));
-    expect(snowRunView(p)).toMatchObject({ best, left: 0 });
+  it('counts the replayed distance; one run only', () => {
+    const p = startProgress();
+    const r = honest(400_000);
+    const res = snowRunMove(
+      data,
+      p,
+      { run: 0, events: r.events, mm: r.mm },
+      r.frames * 17 + 3_000,
+    );
+    expect(res.outcome).toBe('ok');
+    expect(res.finished).toEqual({ score: res.score, solved: true });
+    const next = res.progress as typeof p;
+    const best = next.runs[0].m;
+    expect(best).toBeGreaterThan(150);
+    expect(res.score).toBe(Math.min(1000, 2 * best));
+    expect(snowRunView(next)).toMatchObject({ best, left: 0 });
+    // a second run is refused
+    const again = snowRunMove(
+      data,
+      next,
+      { run: 1, begin: true },
+      r.frames * 17 + 10_000,
+    );
+    expect(again.outcome).toBe('repeat');
   });
 
   it('rejects a faked distance and keeps the replayed one', () => {
@@ -236,7 +249,8 @@ describe('Цасан гүйлт: a reload mid-run', () => {
     expect(p.runs).toEqual([
       { m: 0, frames: 0, crashed: true, rejected: 'abandoned' },
     ]);
-    // …and the run now going is run 2, timed from that second start
+    // the only run is spent: no further run is allowed
+    expect(snowRunView(p).left).toBe(0);
     const r = new SnowRunBot(data.course, 120_000).play();
     const sent = snowRunMove(
       data,
@@ -244,8 +258,7 @@ describe('Цасан гүйлт: a reload mid-run', () => {
       { run: 1, events: r.events, mm: r.mm },
       30_000 + r.frames * 17,
     );
-    expect(sent.outcome).toBe('ok');
-    expect(snowRunView(sent.progress as typeof p).left).toBe(1);
+    expect(sent.outcome).toBe('repeat');
   });
 
   it('times a run from its own start', () => {

@@ -1,12 +1,13 @@
 // Цасан гүйлт (Snow run), Dec 15: an endless runner. The day's course comes from the
 // server's seed; the browser records the jump/duck inputs of each run and the server
 // replays them through the shared simulation (snowrun-sim.ts). The distance the
-// browser claims is never trusted. 3 runs, the best counts: 1000 × √(m ÷ 2000), at most 1000.
+// browser claims is never trusted. one run only, 2 points per metre, at most 1000 (500 m).
 import type { MoveResult } from './mini-games';
 import {
   DAY_MM,
   FINISH_MM,
   FPS,
+  HARD_MM,
   OBSTACLES,
   replay,
   runPoints,
@@ -16,7 +17,7 @@ import {
   type ObstacleKind,
 } from './snowrun-sim';
 
-export const RUNS = 3;
+export const RUNS = 1;
 /** A run can't have more inputs than this (60 per second for 5 minutes) */
 const MAX_EVENTS = 18_000;
 /** Network and timer slack when checking a run against the server's clock */
@@ -72,25 +73,28 @@ function rng(seed: number) {
 
 /**
  * The day's course. Gaps grow with the speed so there is always time to land and jump
- * again; fir trees and ice come after 200 m, drones once night falls at 700 m.
+ * again; after 100 m the gaps shrink and trees, ice and snowmen dominate. No drones: the game has no duck, only jumps.
  */
 export function generateCourse(seed: string): Obstacle[] {
   const r = rng(hash(seed));
   const course: Obstacle[] = [];
   let x = 40_000;
   while (x < FINISH_MM - 20_000) {
-    const kinds: ObstacleKind[] = ['gift', 'snowman', 'gift'];
-    if (x >= 200_000) kinds.push('tree', 'ice', 'snowman');
-    if (x >= DAY_MM) kinds.push('droneHigh', 'droneLow', 'droneHigh');
+    const hard = x >= HARD_MM;
+    // After 100 m: fewer easy gifts, more snowmen, fir trees and ice
+    const kinds: ObstacleKind[] = hard
+      ? ['gift', 'snowman', 'tree', 'ice', 'snowman', 'tree']
+      : ['gift', 'snowman', 'gift'];
     const kind = kinds[r(kinds.length)];
     course.push({ x, kind });
     const v = speedAt(x);
     // Two gifts side by side now and then: one longer jump
-    if (kind === 'gift' && x >= 100_000 && r(4) === 0) {
+    if (kind === 'gift' && x >= HARD_MM && r(2) === 0) {
       course.push({ x: x + OBSTACLES.gift.w + 100, kind: 'gift' });
       x += OBSTACLES.gift.w + 100;
     }
-    x += OBSTACLES[kind].w + v * 50 + r(v * 55);
+    // Tighter gaps after 100 m: less time to land and jump again
+    x += OBSTACLES[kind].w + (hard ? v * 38 + r(v * 30) : v * 50 + r(v * 55));
   }
   return course;
 }
