@@ -1,4 +1,3 @@
-import { rosterNumberFields } from '../db/mcst';
 import {
   BadRequestException,
   Body,
@@ -39,76 +38,23 @@ export class WinterController {
     @InjectModel(UserEntity.name) private readonly users: Model<UserEntity>,
   ) {}
 
-  /** Profile without the table: that only comes from /winter/reveal/table after its date. */
+  /**
+   * Нэвтэрсэн хүний нэр, компани, админ эсэх л буцна. Тоймын өгөгдөл (ажилд орсон
+   * огноо, хэлтэс, албан тушаал, ижил орд/төрсөн өдөртэй хүмүүсийн нэр) энд ирэхгүй:
+   * түгжигдсэн дэлгэцийн өгөгдөл network-ээр харагдах ёсгүй.
+   */
   @Get('me')
   @Header('Cache-Control', 'no-store')
   @UseGuards(UserGuard)
   async profile(@Req() req: UserRequest) {
     const user = await this.users
       .findOne({ id: req.portalUser.sub })
-      .select(
-        'id name company hiredOn winterHighlights isAdmin isTest mcstEmployeeNo tpgEmployeeNo tppiEmployeeNo emEmployeeNo eschoolEmployeeNo aaEmployeeNo birthDay zodiac position department',
-      )
+      .select('name company isAdmin -_id')
       .lean();
     if (!user) throw new NotFoundException('Оролцогч олдсонгүй');
-    const employee =
-      !user.isTest &&
-      Object.values(rosterNumberFields).some((field) => user[field] != null)
-        ? user
-        : null;
-    const groups = employee && [
-      {
-        title: 'Ижил орд',
-        value: employee.zodiac,
-        filter: { zodiac: employee.zodiac },
-      },
-      {
-        title: 'Ижил төрсөн өдөр',
-        value: employee.birthDay,
-        filter: { birthDay: employee.birthDay },
-      },
-      {
-        title: 'Ижил өдөр ажилд орсон',
-        value: (employee.hiredOn ?? '').slice(5),
-        filter: {
-          hiredOn: { $regex: `-${(employee.hiredOn ?? '').slice(5)}$` },
-        },
-      },
-    ];
-    const wrapUps =
-      employee && groups
-        ? await Promise.all(
-            groups
-              .filter(({ value }) => value)
-              .map(async ({ title, value, filter }) => ({
-                title,
-                value,
-                people: (
-                  await this.users
-                    .find({
-                      ...filter,
-                      id: { $ne: employee.id },
-                      $or: Object.values(rosterNumberFields).map((field) => ({
-                        [field]: { $exists: true },
-                      })),
-                    })
-                    .select('name -_id')
-                    .sort({ name: 1, id: 1 })
-                    .lean()
-                ).map(({ name }) => name),
-              })),
-          )
-        : undefined;
     return {
-      name: employee?.name ?? user.name,
+      name: user.name,
       company: user.company,
-      hiredOn: employee?.hiredOn ?? user.hiredOn ?? null,
-      ...(employee && {
-        department: employee.department,
-        position: employee.position,
-        wrapUps,
-      }),
-      highlights: user.winterHighlights ?? [],
       // Админд зөвхөн нууц үг тохируулах дэлгэц харагдана
       admin: !!user.isAdmin,
     };
