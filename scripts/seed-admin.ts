@@ -25,6 +25,8 @@ async function main() {
     {
       $set: {
         isAdmin: true,
+        // Админ нууц үгээр нэвтрэх эрхтэй (Microsoft-оос үл хамаарна)
+        authProvider: 'local',
         passwordHash: hashPassword(password),
         failedLogins: 0,
       },

@@ -4,49 +4,51 @@ import {
   Controller,
   HttpCode,
   Post,
+  Req,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { AuthService } from './auth.service';
 import { normalizeEmail, passwordProblem } from './email';
 import { normalizeOtpCode } from './otp';
-import type {
-  EmailCheckResult,
-  OtpRequestResult,
-  UserLoginResult,
-} from './auth.types';
+import { RateLimiter, limitByIp } from './rate-limit';
+import type { OtpRequestResult, UserLoginResult } from './auth.types';
 
 /**
- * Имэйл + нууц үгээр нэвтрэх:
- * 1) POST /auth/check — имэйл шинэ үү (нууц үг үүсгэнэ) эсвэл нууц үгтэй юу (нэвтэрнэ)
- * 2) POST /auth/login — нууц үгээр нэвтэрч JWT (7 хоног) авна.
- * Шинэ хэрэглэгч: POST /auth/register — шинэ нууц үг → JWT (нууц үгтэй бол 409).
- * Нууц үгээ мартсан: POST /auth/reset-request — админд хүсэлт үлдээнэ, админ шинэ нууц үг тавьж өгнө.
- * (POST /auth/otp/* — мэйлийн кодын урсгал, одоогоор frontend ашиглахгүй.)
+ * Нууц үгээр нэвтрэх — зөвхөн нууц үгтэй (админ эсвэл өмнө нь тавьсан), Microsoft-only биш бүртгэлд.
+ * Гол нэвтрэлт нь Microsoft (microsoft.controller.ts). Нийтэд бүртгүүлэх, нууц үг үүсгэх endpoint байхгүй.
+ * - POST /auth/login — имэйл + нууц үг → JWT (7 хоног)
+ * - POST /auth/otp/request — нууц үг сэргээх код мэйлээр (хариу үргэлж ижил)
+ * - POST /auth/otp/verify — код + шинэ нууц үг → нууц үг шинэчлэгдэж, хуучин токенууд хүчингүй
+ * - POST /auth/reset-request — админд нууц үгийн хүсэлт үлдээнэ (хуучин урсгал, админ хуудас)
  * Токеныг хүсэлт бүрт `Authorization: Bearer <token>` header-ээр явуулна.
  */
 @Controller('auth')
 export class AuthController {
+  // Оффисын нэг IP-ээс олон хүн орж болох тул өгөөмөр; бүртгэл тус бүрийн хязгаар нь service-д
+  private readonly otpRequestLimit = new RateLimiter(30, 15 * 60_000);
+  private readonly otpVerifyLimit = new RateLimiter(60, 15 * 60_000);
+  private readonly loginLimit = new RateLimiter(120, 15 * 60_000);
+
   constructor(private readonly authService: AuthService) {}
 
+  /**
+   * Хуучин frontend-д (имэйл → нууц үг алхам) зориулсан түр нийцтэй байдал: үргэлж `login`.
+   * Бүртгэлтэй эсэхийг задлахгүй, бүртгэл үүсгэхгүй. Шинэ frontend deploy хийгдсэний дараа устгана.
+   */
   @Post('check')
   @HttpCode(200)
-  check(@Body() body: { email?: unknown }): Promise<EmailCheckResult> {
-    return this.authService.check(this.email(body));
-  }
-
-  @Post('register')
-  @HttpCode(200)
-  register(
-    @Body() body: { email?: unknown; password?: unknown },
-  ): Promise<UserLoginResult> {
-    const email = this.email(body);
-    const problem = passwordProblem(body?.password);
-    if (problem) throw new BadRequestException(problem);
-    return this.authService.register(email, body.password as string);
+  check(@Body() body: { email?: unknown }): { next: 'login' } {
+    this.email(body);
+    return { next: 'login' };
   }
 
   @Post('otp/request')
   @HttpCode(200)
-  requestOtp(@Body() body: { email?: unknown }): Promise<OtpRequestResult> {
+  requestOtp(
+    @Body() body: { email?: unknown },
+    @Req() req: Request,
+  ): Promise<OtpRequestResult> {
+    limitByIp(this.otpRequestLimit, req);
     return this.authService.requestOtp(this.email(body));
   }
 
@@ -54,7 +56,9 @@ export class AuthController {
   @HttpCode(200)
   verifyOtp(
     @Body() body: { email?: unknown; code?: unknown; password?: unknown },
-  ): Promise<UserLoginResult> {
+    @Req() req: Request,
+  ): Promise<{ ok: true }> {
+    limitByIp(this.otpVerifyLimit, req);
     const email = this.email(body);
     const code = normalizeOtpCode(body?.code);
     if (!code) throw new BadRequestException('6 оронтой кодоо оруулна уу');
@@ -74,7 +78,9 @@ export class AuthController {
   @HttpCode(200)
   login(
     @Body() body: { email?: unknown; password?: unknown },
+    @Req() req: Request,
   ): Promise<UserLoginResult> {
+    limitByIp(this.loginLimit, req);
     const password = typeof body?.password === 'string' ? body.password : '';
     return this.authService.login(this.email(body), password);
   }

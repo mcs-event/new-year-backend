@@ -32,9 +32,11 @@
     "import:mcst": "ts-node scripts/import-mcst.ts",
     "import:mcst-users": "ts-node scripts/import-mcst-users.ts",
     "remove:roster": "ts-node scripts/remove-roster.ts",
-    "split:names": "ts-node scripts/split-names.ts"
+    "split:names": "ts-node scripts/split-names.ts",
+    "map:microsoft": "ts-node scripts/map-microsoft-ids.ts"
   },
   "dependencies": {
+    "@azure/msal-node": "^7.2.4",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.4",
     "@nestjs/core": "^11.0.1",

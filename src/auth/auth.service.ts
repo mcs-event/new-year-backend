@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ConflictException,
   ForbiddenException,
   HttpException,
   HttpStatus,
@@ -10,7 +9,6 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
-import { randomUUID } from 'crypto';
 import { Model } from 'mongoose';
 import { OtpEntity, UserEntity } from '../db/schemas';
 import {
@@ -18,8 +16,6 @@ import {
   MAX_FAILED_LOGINS,
   allowedDomains,
   domainAllowed,
-  initialsOf,
-  nameFromEmail,
 } from './email';
 import { MailNotConfiguredError, MailerService } from './mailer';
 import {
@@ -32,7 +28,6 @@ import {
 } from './otp';
 import { hashPassword, verifyPassword } from './password';
 import type {
-  EmailCheckResult,
   OtpRequestResult,
   UserJwtPayload,
   UserLoginResult,
@@ -58,62 +53,19 @@ export class AuthService {
     }
   }
 
-  /** Алхам 1: энэ имэйл нууц үг үүсгэх үү, эсвэл нууц үгээрээ нэвтрэх үү */
-  async check(email: string): Promise<EmailCheckResult> {
-    this.assertDomain(email);
-    const hasPassword = await this.userModel.exists({
-      email,
-      passwordHash: { $exists: true },
-    });
-    return { next: hasPassword ? 'login' : 'register' };
-  }
-
-  /** Хэрэглэгч байхгүй бол үүсгэнэ (нууц үггүйгээр) */
-  private async ensureUser(email: string) {
-    const name = nameFromEmail(email);
-    await this.userModel.updateOne(
-      { email },
-      {
-        $setOnInsert: {
-          id: `u-${randomUUID()}`,
-          name,
-          email,
-          company: 'TechPack',
-          initials: initialsOf(name),
-          color: '#2c7682',
-          createdAt: new Date(),
-        },
-      },
-      { upsert: true },
-    );
-  }
-
   /**
-   * Шинэ хэрэглэгч (эсвэл админ нууц үгийг нь устгасан хэрэглэгч) нууц үгээ шууд үүсгэнэ.
-   * Нууц үг аль хэдийн байвал 409 — өөр хүний нууц үгийг дарж бичихгүй. Мартсан бол
-   * "Нууц үгээ мартсан" → админ шинэ нууц үг тавьж өгнө.
+   * Нууц үгээр нэвтэрч, OTP-оор сэргээж болох бүртгэлийн шүүлт: нууц үгтэй, Microsoft-only биш.
+   * Нийтэд бүртгүүлэх боломжгүй тул энэ жагсаалт зөвхөн админ (эсвэл өмнө нь) тавьсан нууц үгтэйгээр хязгаарлагдана.
    */
-  async register(email: string, password: string): Promise<UserLoginResult> {
-    this.assertDomain(email);
-    await this.ensureUser(email);
-    const set = await this.userModel.updateOne(
-      { email, passwordHash: { $exists: false } },
-      {
-        $set: { passwordHash: hashPassword(password), failedLogins: 0 },
-        $unset: { lockedUntil: '' },
-      },
-    );
-    if (!set.modifiedCount) {
-      throw new ConflictException(
-        'Энэ имэйл нууц үгтэй байна. Нууц үгээрээ нэвтэрнэ үү',
-      );
-    }
-    return this.issueToken(email);
-  }
+  private static readonly LOCAL_ACCOUNT = {
+    passwordHash: { $exists: true },
+    authProvider: { $ne: 'microsoft' as const },
+  };
 
   /**
-   * Мэйл рүү 6 оронтой код илгээнэ (анх нууц үг үүсгэх, нууц үг мартсан хоёуланд).
-   * Мэйл бүртгэлтэй эсэхээс үл хамааран хариу ижил — хэн бүртгэлтэйг тандуулахгүй.
+   * Нууц үг сэргээх 6 оронтой кодыг мэйлээр илгээнэ — зөвхөн нууц үгтэй, Microsoft-only биш бүртгэлд.
+   * Бусад имэйлд код үүсгэхгүй, илгээхгүй ч хариу, хугацааны хязгаар нь ижил (хэн бүртгэлтэйг тандуулахгүй).
+   * Шинэ код өмнөхийг дарж бичнэ (хуучин код хүчингүй).
    */
   async requestOtp(email: string): Promise<OtpRequestResult> {
     this.assertDomain(email);
@@ -134,6 +86,31 @@ export class AuthService {
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
+    const result: OtpRequestResult = {
+      sent: true,
+      resendAfter: OTP_RESEND_MS / 1000,
+      expiresIn: OTP_TTL_MS / 1000,
+    };
+    const bookkeeping = {
+      attempts: 0,
+      sentAt: new Date(now),
+      ...window,
+      purgeAt: new Date(window.windowStart.getTime() + OTP_WINDOW_MS),
+    };
+
+    const eligible = await this.userModel.exists({
+      email,
+      ...AuthService.LOCAL_ACCOUNT,
+    });
+    if (!eligible) {
+      // Код үүсгэхгүй; өмнөх код байсан бол хүчингүй болгоно
+      await this.otpModel.updateOne(
+        { email },
+        { $set: bookkeeping, $unset: { codeHash: '', expiresAt: '' } },
+        { upsert: true },
+      );
+      return result;
+    }
 
     const code = newOtpCode();
     await this.otpModel.updateOne(
@@ -142,10 +119,7 @@ export class AuthService {
         $set: {
           codeHash: hashPassword(code),
           expiresAt: new Date(now + OTP_TTL_MS),
-          attempts: 0,
-          sentAt: new Date(now),
-          ...window,
-          purgeAt: new Date(window.windowStart.getTime() + OTP_WINDOW_MS),
+          ...bookkeeping,
         },
       },
       { upsert: true },
@@ -164,29 +138,26 @@ export class AuthService {
       );
       if (err instanceof MailNotConfiguredError) {
         throw new ServiceUnavailableException(
-          'Мэйл илгээх тохиргоо хийгдээгүй',
+          'Мэйл илгээх тохиргоо хийгдээгүй байна. Админтай холбогдоно уу',
         );
       }
       throw new ServiceUnavailableException(
-        'Мэйл илгээж чадсангүй. Дахин оролдоно уу',
+        'Мэйл илгээж чадсангүй. Түр хүлээгээд дахин оролдоно уу',
       );
     }
-    return {
-      sent: true,
-      resendAfter: OTP_RESEND_MS / 1000,
-      expiresIn: OTP_TTL_MS / 1000,
-    };
+    return result;
   }
 
   /**
-   * Мэйлээр ирсэн кодыг шалгаад нууц үгийг тохируулна (шинэ эсвэл мартсан).
+   * Мэйлээр ирсэн кодыг шалгаад нууц үгийг шинэчилнэ (зөвхөн нууц үгтэй, Microsoft-only биш бүртгэл).
    * Код нэг удаа ашиглагдана, 5 удаа буруу бол хүчингүй. Хуучин бүх токен хүчингүй болно.
+   * Хэрэглэгч үүсгэхгүй, нэвтрүүлэхгүй — шинэ нууц үгээрээ дахин нэвтэрнэ.
    */
   async verifyOtp(
     email: string,
     code: string,
     password: string,
-  ): Promise<UserLoginResult> {
+  ): Promise<{ ok: true }> {
     this.assertDomain(email);
     const expired = () =>
       new BadRequestException(
@@ -222,16 +193,16 @@ export class AuthService {
     );
     if (!used.modifiedCount) throw expired();
 
-    await this.ensureUser(email);
-    await this.userModel.updateOne(
-      { email },
+    const updated = await this.userModel.updateOne(
+      { email, ...AuthService.LOCAL_ACCOUNT },
       {
         $set: { passwordHash: hashPassword(password), failedLogins: 0 },
-        $unset: { lockedUntil: '' },
+        $unset: { lockedUntil: '', resetRequestedAt: '' },
         $inc: { tokenVersion: 1 },
       },
     );
-    return this.issueToken(email);
+    if (!updated.modifiedCount) throw expired();
+    return { ok: true };
   }
 
   /**
@@ -255,7 +226,9 @@ export class AuthService {
       .findOne({ email })
       .select('+passwordHash +failedLogins +lockedUntil')
       .lean();
-    if (!user?.passwordHash) throw invalid();
+    // Microsoft-only бүртгэл нууц үгээр нэвтрэхгүй (хариу нь буруу нууц үгтэй ижил)
+    if (!user?.passwordHash || user.authProvider === 'microsoft')
+      throw invalid();
 
     if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
       const minutes = Math.ceil(
@@ -301,6 +274,10 @@ export class AuthService {
   private async issueToken(email: string): Promise<UserLoginResult> {
     const result = await this.loginUser(email);
     if (!result) throw new Error('user missing after sign-in');
+    await this.userModel.updateOne(
+      { id: result.user.id },
+      { $set: { lastLoginAt: new Date() } },
+    );
     return result;
   }
 
@@ -308,9 +285,20 @@ export class AuthService {
   async loginUser(email: string): Promise<UserLoginResult | null> {
     const clean = email?.trim().toLowerCase();
     if (!clean) return null;
-    const user = await this.userModel.findOne({ email: clean }).lean();
+    return this.sessionFor({ email: clean });
+  }
+
+  /** Microsoft-оор баталгаажсан ажилтанд (id-аар) токен олгоно */
+  sessionForUserId(id: string): Promise<UserLoginResult | null> {
+    return this.sessionFor({ id });
+  }
+
+  private async sessionFor(
+    filter: { email: string } | { id: string },
+  ): Promise<UserLoginResult | null> {
+    const user = await this.userModel.findOne(filter).lean();
     if (!user) return null;
-    // Admin бүр DEV хэрэгсэлтэй (цаг солих, хариу харах г.м.)
+    // Admin бүр DEV хэрэгсэлтэй (цаг солих, хариу харах г.м.). Эрхийг зөвхөн DB-ээс.
     const dev = !!user.isAdmin;
     const payload: UserJwtPayload = {
       sub: user.id,

@@ -25,26 +25,25 @@ export class MailerService {
     return this.transporter;
   }
 
-  /** Нэвтрэх кодыг мэйлээр илгээнэ. SMTP тохируулаагүй бол dev дээр console-д бичнэ */
+  /** Нууц үг сэргээх кодыг мэйлээр илгээнэ. SMTP тохируулаагүй бол алдаа (код хэзээ ч log-д бичигдэхгүй) */
   async sendOtp(email: string, code: string, minutes: number): Promise<void> {
     const transport = this.transport();
     if (!transport) {
-      if (process.env.NODE_ENV === 'production') {
-        throw new MailNotConfiguredError('SMTP_HOST тохируулаагүй байна');
-      }
-      this.logger.warn(`SMTP тохируулаагүй — dev код ${email}: ${code}`);
-      return;
+      this.logger.error(
+        'SMTP_HOST тохируулаагүй — нууц үг сэргээх код илгээгдсэнгүй',
+      );
+      throw new MailNotConfiguredError('SMTP_HOST тохируулаагүй байна');
     }
     await transport.sendMail({
       from: process.env.MAIL_FROM ?? process.env.SMTP_USER,
       to: email,
-      subject: `Нэвтрэх код: ${code}`,
+      subject: 'Нууц үг сэргээх код',
       text:
-        `Таны нэвтрэх код: ${code}\n\n` +
+        `Таны нууц үг сэргээх код: ${code}\n\n` +
         `Код ${minutes} минут хүчинтэй. Хэнд ч бүү хэлээрэй.\n` +
-        `Хэрэв та код хүсээгүй бол энэ мэйлийг үл тоомсорлоно уу.`,
+        `Хэрэв та код хүсээгүй бол энэ мэйлийг үл тоомсорлоно уу. Таны нууц үг өөрчлөгдөхгүй.`,
       html:
-        `<p>Таны нэвтрэх код:</p>` +
+        `<p>Таны нууц үг сэргээх код:</p>` +
         `<p style="font-size:28px;font-weight:bold;letter-spacing:6px">${code}</p>` +
         `<p>Код ${minutes} минут хүчинтэй. Хэнд ч бүү хэлээрэй.</p>` +
         `<p style="color:#777">Хэрэв та код хүсээгүй бол энэ мэйлийг үл тоомсорлоно уу.</p>`,
