@@ -19,7 +19,7 @@ const sampleConnections: {
 } = sampleFile<ConnectionsSet>('connections.json');
 
 const q = (over: Record<string, unknown> = {}) => ({
-  day: '2026-12-14',
+  day: '2026-12-15',
   position: 1,
   question: 'Асуулт?',
   options: ['А', 'Б', 'В', 'Г'],
@@ -32,11 +32,11 @@ describe('checkTrivia', () => {
     const r = checkTrivia(sampleTrivia);
     expect(r.errors).toEqual([]);
     expect(r.warnings).toEqual([]);
-    expect(r.value).toHaveLength(18);
+    expect(r.value).toHaveLength(15);
   });
 
   it('rejects a question on a non-trivia day', () => {
-    expect(checkTrivia([q({ day: '2026-12-15' })]).errors[0]).toMatch(
+    expect(checkTrivia([q({ day: '2026-12-16' })]).errors[0]).toMatch(
       /not a trivia day/,
     );
   });
@@ -57,7 +57,7 @@ describe('checkTrivia', () => {
 
   it('warns when a trivia day has fewer than 3 questions', () => {
     expect(checkTrivia([q()]).warnings).toContain(
-      'trivia 2026-12-14: 1/3 questions',
+      'trivia 2026-12-15: 1/3 questions',
     );
   });
 });

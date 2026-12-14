@@ -1,4 +1,4 @@
-// Games schedule: 14–24 Dec 2026, one game per Ulaanbaatar day.
+// Games schedule: 15–24 Dec 2026, one game per Ulaanbaatar day.
 // Swap mini games between days here only; content and engine read from this file.
 
 export const GAME_TIMEZONE = 'Asia/Ulaanbaatar';
@@ -28,17 +28,16 @@ export const CONTENT_SOURCE: Record<GameType, 'content' | 'generated'> = {
 export type ScheduleDay = { day: string; game: GameType };
 
 export const SCHEDULE: readonly ScheduleDay[] = [
-  { day: '2026-12-14', game: 'trivia' },
-  { day: '2026-12-15', game: 'snowrun' },
-  { day: '2026-12-16', game: 'trivia' },
-  { day: '2026-12-17', game: 'unblock' },
-  { day: '2026-12-18', game: 'trivia' },
-  { day: '2026-12-19', game: 'whack' },
-  { day: '2026-12-20', game: 'trivia' },
-  { day: '2026-12-21', game: 'boat' },
-  { day: '2026-12-22', game: 'trivia' },
-  { day: '2026-12-23', game: 'connections' },
-  { day: '2026-12-24', game: 'trivia' },
+  { day: '2026-12-15', game: 'trivia' },
+  { day: '2026-12-16', game: 'snowrun' },
+  { day: '2026-12-17', game: 'trivia' },
+  { day: '2026-12-18', game: 'unblock' },
+  { day: '2026-12-19', game: 'trivia' },
+  { day: '2026-12-20', game: 'whack' },
+  { day: '2026-12-21', game: 'trivia' },
+  { day: '2026-12-22', game: 'boat' },
+  { day: '2026-12-23', game: 'trivia' },
+  { day: '2026-12-24', game: 'connections' },
 ];
 
 export const FIRST_DAY = SCHEDULE[0].day;
