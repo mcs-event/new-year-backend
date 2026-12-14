@@ -5,17 +5,28 @@
 // JavaScript engine gets the same result.
 
 export const FPS = 60;
-/** The run ends here: 2000 m scores the most (1000 points) */
-export const FINISH_MM = 2_000_000;
-/** Day and night swap every 700 m (looks only) */
-export const DAY_MM = 700_000;
+/** The run ends here: 500 m scores the most (1000 points) */
+export const FINISH_MM = 500_000;
+/** Day and night swap every 250 m (looks only) */
+export const DAY_MM = 250_000;
 
-/** Speed in mm per frame: starts at 7.2 m/s, +1 every 6 m, up to 19.8 m/s */
+/**
+ * Speed in mm per frame: starts at 7.2 m/s, +1 every 6 m for the first 100 m,
+ * then +1 every 3 m (twice as often)
+ */
 const V0 = 120;
 const VMAX = 330;
 const ACCEL_MM = 6_000;
+/** From here on the run gets harder: faster speed-ups, tighter and tougher obstacles */
+export const HARD_MM = 100_000;
+const ACCEL_HARD_MM = 3_000;
 export const speedAt = (mm: number) =>
-  Math.min(VMAX, V0 + Math.floor(mm / ACCEL_MM));
+  Math.min(
+    VMAX,
+    V0 +
+      Math.floor(Math.min(mm, HARD_MM) / ACCEL_MM) +
+      Math.floor(Math.max(0, mm - HARD_MM) / ACCEL_HARD_MM),
+  );
 
 /** Jump: a tap (about 1.2 m) clears gifts and ice; hold it (about 2.4 m) to clear snowmen and fir trees */
 const JUMP_V = 190;
@@ -205,9 +216,6 @@ export function replay(
   return sim.result();
 }
 
-/**
- * Points for a run: 1000 × √(metres ÷ 2000), so the first hundreds of metres count the most
- * (500 m = 500, 1000 m = 707, the 2000 m finish = 1000), level with a good day in the other games
- */
+/** Points for a run: 2 per metre, at most 1000 (the 500 m finish) */
 export const runPoints = (mm: number) =>
-  Math.min(1000, Math.round(1000 * Math.sqrt(Math.floor(mm / 1000) / 2000)));
+  Math.min(1000, 2 * Math.floor(mm / 1000));
