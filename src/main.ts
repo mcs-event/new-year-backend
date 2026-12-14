@@ -1,8 +1,19 @@
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // Reverse proxy (Caddy)-ийн ард бодит client IP-г авах (IP-ийн хүсэлтийн хязгаарт).
+  // Жишээ: TRUST_PROXY=1 (нэг proxy). Тохируулаагүй бол X-Forwarded-For-д итгэхгүй.
+  if (process.env.TRUST_PROXY) {
+    const hops = Number(process.env.TRUST_PROXY);
+    app.set(
+      'trust proxy',
+      Number.isInteger(hops) ? hops : process.env.TRUST_PROXY,
+    );
+  }
 
   // Бүх route-д /api prefix нэмнэ
   // test

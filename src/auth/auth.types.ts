@@ -27,15 +27,7 @@ export interface UserJwtPayload {
   ver?: number;
 }
 
-/**
- * POST /auth/check хариу: `register` — нууц үг хараахан үүсгээгүй (шинэ хэрэглэгч: мэйлээр код авч
- * нууц үг үүсгэнэ), `login` — нууц үгээрээ нэвтэрнэ.
- */
-export interface EmailCheckResult {
-  next: 'register' | 'login';
-}
-
-/** POST /auth/otp/request хариу: код илгээгдсэн; дахин хүсэх хүртэл ба код хүчинтэй секунд */
+/** POST /auth/otp/request хариу (бүртгэлтэй эсэхээс үл хамааран ижил): дахин хүсэх хүртэл ба код хүчинтэй секунд */
 export interface OtpRequestResult {
   sent: true;
   resendAfter: number;
