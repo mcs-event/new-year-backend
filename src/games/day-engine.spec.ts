@@ -13,30 +13,30 @@ import type { Request } from 'express';
 const at = (iso: string) => getGameDay(new Date(iso));
 
 describe('getGameDay', () => {
-  it('is "before" until 14 Dec 00:00 Ulaanbaatar', () => {
-    const d = at('2026-12-13T23:59:00+08:00');
-    expect(d).toMatchObject({ state: 'before', day: '2026-12-13', game: null });
+  it('is "before" until 15 Dec 00:00 Ulaanbaatar', () => {
+    const d = at('2026-12-14T23:59:00+08:00');
+    expect(d).toMatchObject({ state: 'before', day: '2026-12-14', game: null });
   });
 
   it('uses the Ulaanbaatar date, not UTC', () => {
-    // 16:30 UTC on the 14th is already 00:30 on the 15th in Ulaanbaatar
-    const d = at('2026-12-14T16:30:00Z');
+    // 16:30 UTC on the 15th is already 00:30 on the 16th in Ulaanbaatar
+    const d = at('2026-12-15T16:30:00Z');
     expect(d).toMatchObject({
       state: 'active',
-      day: '2026-12-15',
+      day: '2026-12-16',
       time: '00:30',
       game: 'snowrun',
     });
   });
 
-  it('runs the schedule from 14 to 24 Dec', () => {
-    expect(at('2026-12-14T00:00:00+08:00').game).toBe('trivia');
-    expect(at('2026-12-17T12:00:00+08:00').game).toBe('unblock');
-    expect(at('2026-12-21T12:00:00+08:00').game).toBe('boat');
-    expect(at('2026-12-23T23:59:00+08:00').game).toBe('connections');
+  it('runs the schedule from 15 to 24 Dec', () => {
+    expect(at('2026-12-15T00:00:00+08:00').game).toBe('trivia');
+    expect(at('2026-12-18T12:00:00+08:00').game).toBe('unblock');
+    expect(at('2026-12-22T12:00:00+08:00').game).toBe('boat');
+    expect(at('2026-12-23T23:59:00+08:00').game).toBe('trivia');
     expect(at('2026-12-24T14:59:00+08:00')).toMatchObject({
       state: 'active',
-      game: 'trivia',
+      game: 'connections',
     });
   });
 
@@ -52,10 +52,10 @@ describe('getGameDay', () => {
 describe('calendar', () => {
   it('marks played, missed, today and locked days', () => {
     const strip = calendar(
-      at('2026-12-17T09:00:00+08:00'),
-      new Set(['2026-12-14', '2026-12-16']),
+      at('2026-12-18T09:00:00+08:00'),
+      new Set(['2026-12-15', '2026-12-17']),
     );
-    expect(strip).toHaveLength(11);
+    expect(strip).toHaveLength(10);
     expect(strip.slice(0, 5).map((d) => d.status)).toEqual([
       'played',
       'missed',
@@ -67,17 +67,17 @@ describe('calendar', () => {
 
   it('never marks a day after today as played (a test attempt from a later DEV date)', () => {
     const strip = calendar(
-      at('2026-12-17T09:00:00+08:00'),
-      new Set(['2026-12-14', '2026-12-17', '2026-12-21', '2026-12-23']),
+      at('2026-12-18T09:00:00+08:00'),
+      new Set(['2026-12-15', '2026-12-18', '2026-12-22', '2026-12-23']),
     );
     const byDay = new Map(strip.map((d) => [d.day, d.status]));
-    expect(byDay.get('2026-12-14')).toBe('played');
-    expect(byDay.get('2026-12-17')).toBe('played');
-    expect(byDay.get('2026-12-21')).toBe('locked');
+    expect(byDay.get('2026-12-15')).toBe('played');
+    expect(byDay.get('2026-12-18')).toBe('played');
+    expect(byDay.get('2026-12-22')).toBe('locked');
     expect(byDay.get('2026-12-23')).toBe('locked');
     const before = calendar(
       at('2026-12-10T09:00:00+08:00'),
-      new Set(['2026-12-14']),
+      new Set(['2026-12-15']),
     );
     expect(before.every((d) => d.status === 'locked')).toBe(true);
   });
@@ -146,7 +146,7 @@ describe('opening hours (12:00 until midnight, 24 Dec until 15:00)', () => {
   it('still gives login points from 00:00: the day is active before the game opens', () => {
     expect(at('2026-12-16T00:00:00+08:00')).toMatchObject({
       state: 'active',
-      game: 'trivia',
+      game: 'snowrun',
       hours: { open: false },
     });
   });

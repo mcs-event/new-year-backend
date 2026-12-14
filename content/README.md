@@ -8,7 +8,7 @@ for local testing; it never overwrites a day that has real content.
 | `trivia.json` | Array of `{ day, position (1–3), question, options[4], answer_index (0–3) }`, 3 per trivia day |
 | `connections.json` | `{ day, groups: [{ title, words[4], level (1–4) }] × 4 }` |
 
-Days must match `src/games/config/schedule.ts` (Connections: `2026-12-23`). Цасан гүйлт (snow run), Цасан хүн цохих,
+Days must match `src/games/config/schedule.ts` (Connections: `2026-12-24`). Цасан гүйлт (snow run), Цасан хүн цохих,
 Unblock the car and the boat race need no file: the server generates them from the day's seed.
 
 ```
