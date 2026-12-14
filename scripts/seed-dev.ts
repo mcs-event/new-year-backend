@@ -2,8 +2,6 @@
 // DEV panel. `npm run seed:dev` also loads the sample content. Safe to rerun (upserts).
 import 'dotenv/config';
 import { connect, disconnect, model } from 'mongoose';
-import { passwordProblem } from '../src/auth/email';
-import { hashPassword } from '../src/auth/password';
 import { UserSchema } from '../src/db/schemas';
 
 const TEST_USERS = [
@@ -42,23 +40,6 @@ async function main() {
       },
       { upsert: true },
     );
-  }
-  // Нийтэд бүртгүүлэх боломжгүй тул e2e-ийн test бүртгэлд нууц үгийг энд тавина (кодонд default байхгүй):
-  //   E2E_TEST_PASSWORD='...' pnpm seed:dev   — нууц үггүй test бүртгэлд л тавина
-  const testPassword = process.env.E2E_TEST_PASSWORD;
-  if (testPassword) {
-    const problem = passwordProblem(testPassword);
-    if (problem) throw new Error(`E2E_TEST_PASSWORD: ${problem}`);
-    const r = await User.updateMany(
-      { isTest: true, email: /@dev\.local$/, passwordHash: { $exists: false } },
-      {
-        $set: {
-          passwordHash: hashPassword(testPassword),
-          authProvider: 'local',
-        },
-      },
-    );
-    console.log(`test passwords set: ${r.modifiedCount}`);
   }
   console.log(
     `test users: ${TEST_USERS.length} (test1–5@dev.local; test5 is an organiser)`,
