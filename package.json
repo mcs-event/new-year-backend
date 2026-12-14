@@ -31,6 +31,7 @@
     "load:leaderboard": "ts-node scripts/load-leaderboard.ts",
     "import:mcst": "ts-node scripts/import-mcst.ts",
     "import:mcst-users": "ts-node scripts/import-mcst-users.ts",
+    "remove:roster": "ts-node scripts/remove-roster.ts",
     "split:names": "ts-node scripts/split-names.ts"
   },
   "dependencies": {
