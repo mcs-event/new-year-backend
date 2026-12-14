@@ -17,6 +17,8 @@ export const rosterNumberFields = {
   // DB-ийн талбарын нэр хуучнаараа (өгөгдөл шилжүүлэхгүйн тулд)
   TPI: 'tppiEmployeeNo',
   EM: 'emEmployeeNo',
+  ESCHOOL: 'eschoolEmployeeNo',
+  AA: 'aaEmployeeNo',
 } as const;
 
 export type RosterCompany = keyof typeof rosterNumberFields;

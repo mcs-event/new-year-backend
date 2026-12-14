@@ -24,6 +24,8 @@ async function main() {
     '--tpg': 'TPG',
     '--tpi': 'TPI',
     '--em': 'EM',
+    '--eschool': 'ESCHOOL',
+    '--aa': 'AA',
   } as const;
   const companyOptions = flags.filter(
     (flag): flag is keyof typeof companyFlags =>
@@ -41,7 +43,7 @@ async function main() {
     )
   ) {
     throw new Error(
-      'Usage: npm run import:mcst -- <workbook.xlsx> [--tpg|--tpi|--em] [--apply]',
+      'Usage: npm run import:mcst -- <workbook.xlsx> [--tpg|--tpi|--em|--eschool|--aa] [--apply]',
     );
   }
   const trustedDomains = {
@@ -49,6 +51,8 @@ async function main() {
     TPG: ['techpack.mn', 'mcst.mn'],
     TPI: ['powerintel.mn'],
     EM: ['emconsulting.mn'],
+    ESCHOOL: ['eschool.mn'],
+    AA: ['artiors.mn'],
   }[company];
   const strict = company === 'MCST';
   const combinedRoster = company === 'TPI' || company === 'EM';

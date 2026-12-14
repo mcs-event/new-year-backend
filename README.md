@@ -131,6 +131,18 @@ MCST profiles into `users`, matching by employee number or email.
 Employees with no email still count in the three matching groups. Fill in their
 confirmed addresses in the workbook and reimport to enable first sign-in.
 
+Other companies use a flag: `--tpg`, `--tpi`, `--em`, `--eschool` or `--aa`.
+`--aa` (Alti Artiors) has no emails in its sheet: the import makes them from the
+first name in Latin letters (`nyamdavaa@artiors.mn`) and reads birthdays from the
+register number, which itself is not stored.
+
+To undo an `--eschool` or `--aa` import, with the users' attempts, logins and ornaments:
+
+```sh
+npm run remove:roster -- --aa            # preview counts
+npm run remove:roster -- --aa --apply    # delete
+```
+
 Employees use the portal's email and password flow. On first sign-in they choose
 a password. Existing accounts keep their passwords. The recap uses the signed-in
 account's MCST profile and matches zodiac signs, birthdays,

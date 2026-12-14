@@ -47,7 +47,7 @@ export class WinterController {
     const user = await this.users
       .findOne({ id: req.portalUser.sub })
       .select(
-        'id name company hiredOn winterHighlights isAdmin isTest mcstEmployeeNo tpgEmployeeNo tppiEmployeeNo emEmployeeNo birthDay zodiac position department',
+        'id name company hiredOn winterHighlights isAdmin isTest mcstEmployeeNo tpgEmployeeNo tppiEmployeeNo emEmployeeNo eschoolEmployeeNo aaEmployeeNo birthDay zodiac position department',
       )
       .lean();
     if (!user) throw new NotFoundException('Оролцогч олдсонгүй');
