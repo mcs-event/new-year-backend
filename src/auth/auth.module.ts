@@ -15,7 +15,7 @@ import { UserGuard } from './user.guard';
       // Prod дээр JWT_SECRET заавал (jwt-secret.ts)
       useFactory: () => ({
         secret: jwtSecret(),
-        signOptions: { expiresIn: '7d' },
+        signOptions: { expiresIn: '15d' },
       }),
     }),
     MongooseModule.forFeature([

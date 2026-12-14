@@ -41,8 +41,9 @@ export class LeaderboardService {
     private readonly state: Model<AppStateEntity>,
   ) {}
 
-  /** 10 points for the first visit of each game day, until 24 Dec 15:00. */
+  /** DAILY_LOGIN_POINTS for the first visit of each game day, until 24 Dec 15:00 (0 = off). */
   async checkin(userId: string, now: Date): Promise<boolean> {
+    if (DAILY_LOGIN_POINTS <= 0) return false;
     const { state, day } = getGameDay(now);
     if (state !== 'active') return false;
     try {

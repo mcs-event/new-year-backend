@@ -38,8 +38,8 @@ import type {
   UserLoginResult,
 } from './auth.types';
 
-// Токены хүчинтэй хугацаа — 7 хоног
-export const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+// Токены хүчинтэй хугацаа — 15 хоног
+export const TOKEN_TTL_MS = 15 * 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class AuthService {

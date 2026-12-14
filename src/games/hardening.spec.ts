@@ -40,9 +40,8 @@ describe('points across the event (§6)', () => {
     }
   });
 
-  it('daily login is 10 a day, 110 at most over the 11 days', () => {
-    expect(DAILY_LOGIN_POINTS).toBe(10);
-    expect(SCHEDULE.length * DAILY_LOGIN_POINTS).toBe(110);
+  it('daily login gives no points', () => {
+    expect(DAILY_LOGIN_POINTS).toBe(0);
   });
 
   it('every bonus stays within 0–400 and never grows with more time or moves', () => {

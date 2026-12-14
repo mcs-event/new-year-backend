@@ -176,6 +176,8 @@ describe('AuthService OTP', () => {
     await expect(service.register(email, 'other')).rejects.toMatchObject({
       status: 409,
     });
-    await expect(service.login(email, 'abcd1234')).resolves.toMatchObject({ user: { email } });
+    await expect(service.login(email, 'abcd1234')).resolves.toMatchObject({
+      user: { email },
+    });
   });
 });

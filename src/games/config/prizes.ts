@@ -21,5 +21,5 @@ export function prizeFor(rank: number): number | null {
   );
 }
 
-/** Points for the first visit of each game day. */
-export const DAILY_LOGIN_POINTS = 10;
+/** Points for the first visit of each game day. 0 = өдөр бүрийн нэвтрэлтэд оноо өгөхгүй (2026-12-14-нөөс). */
+export const DAILY_LOGIN_POINTS = 0;

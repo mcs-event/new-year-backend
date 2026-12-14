@@ -10,7 +10,7 @@ export interface PortalUserInfo {
 
 export interface UserLoginResult {
   token: string;
-  /** Токен дуусах хугацаа (Unix ms) — 7 хоног */
+  /** Токен дуусах хугацаа (Unix ms) — 15 хоног */
   expiresAt: number;
   user: PortalUserInfo;
 }
