@@ -194,6 +194,17 @@ describe('AuthService OTP', () => {
     expect(await service.verifyUser(second.token)).not.toBeNull();
   });
 
+  it('accepts the full password when the old form cut it to 8 characters', async () => {
+    // Хуучин талбар "password12"-ыг "password" болгож хадгалсан
+    await service.register(email, 'password');
+    await expect(service.login(email, 'password12')).resolves.toMatchObject({
+      user: { email },
+    });
+    await expect(service.login(email, 'passwork12')).rejects.toMatchObject({
+      status: 401,
+    });
+  });
+
   it('lets a registered user set a password straight away, once', async () => {
     const session = await service.register(email, 'abcd1234');
     expect(session.user.email).toBe(email);

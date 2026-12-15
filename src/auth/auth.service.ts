@@ -15,6 +15,7 @@ import { OtpEntity, UserEntity } from '../db/schemas';
 import {
   LOCK_MS,
   MAX_FAILED_LOGINS,
+  PASSWORD_MAX,
   allowedDomains,
   domainAllowed,
 } from './email';
@@ -37,6 +38,18 @@ import type {
 
 // Токены хүчинтэй хугацаа — 15 хоног
 export const TOKEN_TTL_MS = 15 * 24 * 60 * 60 * 1000;
+
+/**
+ * Нууц үг үүсгэх талбар өмнө нь maxLength=8 байсан тул 8-аас урт бичсэн хүний нууц үг
+ * чимээгүй тасарч хадгалагдсан. Тэд нэвтрэхдээ бүтнээр нь бичдэг тул эхний 8-ыг нь ч шалгана.
+ */
+function passwordMatches(password: string, hash: string): boolean {
+  if (verifyPassword(password, hash)) return true;
+  return (
+    password.length > PASSWORD_MAX &&
+    verifyPassword(password.slice(0, PASSWORD_MAX), hash)
+  );
+}
 
 @Injectable()
 export class AuthService {
@@ -253,7 +266,7 @@ export class AuthService {
       );
     }
 
-    if (!verifyPassword(password, user.passwordHash)) {
+    if (!passwordMatches(password, user.passwordHash)) {
       const updated = await this.userModel
         .findOneAndUpdate(
           { email },
