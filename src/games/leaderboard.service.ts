@@ -125,6 +125,7 @@ export class LeaderboardService {
           company: 1,
           isOrganizer: 1,
           isTest: 1,
+          isAdmin: 1,
           disqualified: 1,
         },
       )
@@ -145,8 +146,9 @@ export class LeaderboardService {
         durationMs: g?.durationMs ?? 0,
         lastFinishedAt: g?.last ?? null,
       };
-      // Admin-ууд ч оноогоороо самбарт эрэмбэлэгдэнэ; зөвхөн test, хасагдсан, нууцалсан имэйл гарахгүй
+      // Admin, test, хасагдсан, нууцалсан имэйл нийтийн самбарт гарахгүй, байр/шагнал авахгүй
       const hidden =
+        !!u.isAdmin ||
         !!u.isTest ||
         !!u.disqualified ||
         offBoard.has((u.email ?? '').toLowerCase());
@@ -205,7 +207,7 @@ export class LeaderboardService {
         rank,
         points,
         organizer,
-        /** Test, disqualified or BOARD_HIDDEN_EMAILS accounts are not on the public board */
+        /** Admin, test, disqualified or BOARD_HIDDEN_EMAILS accounts are not on the public board */
         hidden: !!mine?.hidden,
         toPrize: organizer ? null : pointsToPrize(ranked, rank, points),
       },
