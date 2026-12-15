@@ -69,7 +69,10 @@ export class DecoTreeService {
 
     return {
       owner: { id: owner.id, name: owner.name },
-      ornaments: ornaments.map((item) => toView(item, isOwner)),
+      // Захиаг модны эзэн, эсвэл тухайн чимэглэлийг өлгөсөн хүн л уншина
+      ornaments: ornaments.map((item) =>
+        toView(item, isOwner || item.senderId === meId),
+      ),
       myOrnamentId: mine?.id ?? null,
     };
   }
@@ -100,7 +103,7 @@ export class DecoTreeService {
         message: input.message,
         createdAt: new Date(),
       });
-      return toView(created, false);
+      return toView(created, true); // өлгөсөн хүн өөрийн захиагаа шууд нээж болно
     } catch (error) {
       if ((error as { code?: number }).code === DUPLICATE_KEY) {
         throw new ConflictException(
