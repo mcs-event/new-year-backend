@@ -314,6 +314,14 @@ export class AuthService {
     };
   }
 
+  async logout(userId: string): Promise<{ ok: true }> {
+    await this.userModel.updateOne(
+      { id: userId },
+      { $inc: { tokenVersion: 1 } },
+    );
+    return { ok: true };
+  }
+
   /** Оролцогчийн токеныг шалгана, хүчингүй бол null */
   async verifyUser(token: string): Promise<UserJwtPayload | null> {
     try {
