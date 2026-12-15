@@ -8,6 +8,8 @@ export type PlayerTotals = {
   name: string;
   /** Roster-оос ирсэн нэр (овоггүй) — утсан дээр самбарт зөвхөн үүнийг харуулна */
   firstName?: string | null;
+  /** Овог — утсан дээр эхний үсгийг нь харуулна (С.Цацрал) */
+  lastName?: string | null;
   department: string | null;
   /** Компанийн товчилсон нэр (TPG, MCST…) — нийтийн самбарт хэлтсийн оронд */
   company?: string | null;

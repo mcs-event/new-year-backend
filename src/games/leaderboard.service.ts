@@ -120,6 +120,7 @@ export class LeaderboardService {
           email: 1,
           name: 1,
           firstName: 1,
+          lastName: 1,
           department: 1,
           company: 1,
           isOrganizer: 1,
@@ -138,6 +139,7 @@ export class LeaderboardService {
         id: u.id,
         name: u.name,
         firstName: u.firstName || null,
+        lastName: u.lastName || null,
         department: u.department ?? null,
         company: u.company ?? null,
         isOrganizer: !!u.isOrganizer,
@@ -195,6 +197,7 @@ export class LeaderboardService {
         rank: p.rank,
         name: p.name,
         firstName: p.firstName ?? null,
+        lastName: p.lastName ?? null,
         // Хэлтэс зарим хүнд хоосон тул нийтийн самбарт компанийн товчилсон нэрийг харуулна
         company: p.company ?? null,
         points: p.points,
