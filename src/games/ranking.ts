@@ -8,6 +8,8 @@ export type PlayerTotals = {
   name: string;
   /** Roster-оос ирсэн нэр (овоггүй) — утсан дээр самбарт зөвхөн үүнийг харуулна */
   firstName?: string | null;
+  /** Овог — утсан дээр эхний үсгийг нь харуулна (С.Цацрал) */
+  lastName?: string | null;
   department: string | null;
   /** Компанийн товчилсон нэр (TPG, MCST…) — нийтийн самбарт хэлтсийн оронд */
   company?: string | null;
@@ -72,24 +74,6 @@ export function pointsToPrize(
   // Fewer than 50 players: any place is a prize place
   if (!last) return 0;
   return Math.max(0, last.points - myPoints + 1);
-}
-
-/** The public board shows this many places (the prize places), plus the player's own row. */
-export const BOARD_PLACES = 50;
-
-/**
- * The board's rows for one player: everyone down to place BOARD_PLACES (organisers between
- * them included), then the player's own row if they are further down.
- */
-export function boardRows(
-  ranked: readonly RankedPlayer[],
-  userId: string,
-): RankedPlayer[] {
-  const cut = ranked.findIndex((p) => p.rank !== null && p.rank > BOARD_PLACES);
-  if (cut < 0) return [...ranked];
-  const top = ranked.slice(0, cut);
-  const mine = ranked.slice(cut).find((p) => p.id === userId);
-  return mine ? [...top, mine] : top;
 }
 
 /**
