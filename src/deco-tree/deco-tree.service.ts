@@ -28,11 +28,14 @@ export class DecoTreeService {
     private readonly ornaments: Model<OrnamentEntity>,
   ) {}
 
-  /** Өөрөөс бусад бүх хүн, модон дээрх чимэглэлийн тоотой */
+  /**
+   * Өөрөөс бусад бүх хүн, модон дээрх чимэглэлийн тоотой.
+   * Бодит хүн биш данс гарахгүй: seed-admin-ийн админ (id `admin-…`, жишээ нь admin@event.mn), test данс.
+   */
   async people(meId: string): Promise<PersonView[]> {
     const [users, counts] = await Promise.all([
       this.users
-        .find({ id: { $ne: meId } })
+        .find({ id: { $ne: meId, $not: /^admin-/ }, isTest: { $ne: true } })
         .select('id name email company -_id')
         .sort({ name: 1 })
         .lean(),
