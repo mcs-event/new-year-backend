@@ -185,6 +185,15 @@ describe('AuthService OTP', () => {
     expect(users).toHaveLength(1);
   });
 
+  it('logout revokes the token, and a new login works again', async () => {
+    const first = await service.register(email, 'abcd1234');
+    expect(await service.verifyUser(first.token)).not.toBeNull();
+    await service.logout('u-bat');
+    expect(await service.verifyUser(first.token)).toBeNull();
+    const second = await service.login(email, 'abcd1234');
+    expect(await service.verifyUser(second.token)).not.toBeNull();
+  });
+
   it('lets a registered user set a password straight away, once', async () => {
     const session = await service.register(email, 'abcd1234');
     expect(session.user.email).toBe(email);

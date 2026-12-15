@@ -4,8 +4,11 @@ import {
   Controller,
   HttpCode,
   Post,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
+import { UserGuard, type UserRequest } from './user.guard';
 import { normalizeEmail, passwordProblem } from './email';
 import { normalizeOtpCode } from './otp';
 import type {
@@ -20,6 +23,7 @@ import type {
  * 2) POST /auth/login — нууц үгээр нэвтэрч JWT (15 хоног) авна.
  * Шинэ хэрэглэгч: POST /auth/register — шинэ нууц үг → JWT (нууц үгтэй бол 409).
  * Нууц үгээ мартсан: POST /auth/reset-request — админд хүсэлт үлдээнэ, админ шинэ нууц үг тавьж өгнө.
+ * Гарах: POST /auth/logout — тухайн хэрэглэгчийн бүх токен (бүх төхөөрөмж) хүчингүй болно.
  * (POST /auth/otp/* — мэйлийн кодын урсгал, одоогоор frontend ашиглахгүй.)
  * Токеныг хүсэлт бүрт `Authorization: Bearer <token>` header-ээр явуулна.
  */
@@ -77,6 +81,13 @@ export class AuthController {
   ): Promise<UserLoginResult> {
     const password = typeof body?.password === 'string' ? body.password : '';
     return this.authService.login(this.email(body), password);
+  }
+
+  @Post('logout')
+  @HttpCode(200)
+  @UseGuards(UserGuard)
+  logout(@Req() req: UserRequest): Promise<{ ok: true }> {
+    return this.authService.logout(req.portalUser.sub);
   }
 
   private email(body: { email?: unknown } | undefined): string {
