@@ -120,6 +120,7 @@ export class LeaderboardService {
           id: 1,
           email: 1,
           name: 1,
+          firstName: 1,
           department: 1,
           company: 1,
           isOrganizer: 1,
@@ -136,6 +137,7 @@ export class LeaderboardService {
       const totals: PlayerTotals = {
         id: u.id,
         name: u.name,
+        firstName: u.firstName || null,
         department: u.department ?? null,
         company: u.company ?? null,
         isOrganizer: !!u.isOrganizer,
@@ -191,6 +193,7 @@ export class LeaderboardService {
       rows: boardRows(ranked, userId).map((p) => ({
         rank: p.rank,
         name: p.name,
+        firstName: p.firstName ?? null,
         // Хэлтэс зарим хүнд хоосон тул нийтийн самбарт компанийн товчилсон нэрийг харуулна
         company: p.company ?? null,
         points: p.points,
