@@ -81,7 +81,8 @@ describe('AuthService OTP', () => {
 
   beforeEach(() => {
     process.env.ALLOWED_EMAIL_DOMAINS = 'techpack.mn';
-    users = [];
+    // Нэвтрэх эрх зөвхөн database-д байгаа имэйлд (roster-оос импортолсон)
+    users = [{ id: 'u-bat', name: 'Бат', email }];
     otps = [];
     sent = [];
     const mailer = {
@@ -118,7 +119,21 @@ describe('AuthService OTP', () => {
     });
   });
 
-  it('creates the account with the right code and the code works once', async () => {
+  it('refuses emails that are not in the database, and creates nobody', async () => {
+    const stranger = 'nobody@techpack.mn';
+    for (const attempt of [
+      () => service.check(stranger),
+      () => service.register(stranger, 'abcd1234'),
+      () => service.requestOtp(stranger),
+      () => service.verifyOtp(stranger, '123456', 'abcd1234'),
+    ]) {
+      await expect(attempt()).rejects.toMatchObject({ status: 403 });
+    }
+    expect(sent).toHaveLength(0);
+    expect(users).toHaveLength(1);
+  });
+
+  it('sets the password with the right code and the code works once', async () => {
     await service.requestOtp(email);
     const result = await service.verifyOtp(email, sent[0], 'abcd1234');
     expect(result.user.email).toBe(email);
@@ -139,7 +154,7 @@ describe('AuthService OTP', () => {
     await expect(
       service.verifyOtp(email, sent[0], 'abcd1234'),
     ).rejects.toMatchObject({ status: 400 });
-    expect(users).toHaveLength(0);
+    expect(users[0].passwordHash).toBeUndefined();
   });
 
   it('a reset logs out tokens issued before it', async () => {
@@ -170,7 +185,7 @@ describe('AuthService OTP', () => {
     expect(users).toHaveLength(1);
   });
 
-  it('registers a new user straight away, once', async () => {
+  it('lets a registered user set a password straight away, once', async () => {
     const session = await service.register(email, 'abcd1234');
     expect(session.user.email).toBe(email);
     await expect(service.register(email, 'other')).rejects.toMatchObject({
