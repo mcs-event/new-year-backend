@@ -18,7 +18,6 @@ import { FINAL_BOARD, getGameDay } from './day-engine';
 import { AttemptEntity, DailyLoginEntity } from './game.schemas';
 import {
   boardHiddenEmails,
-  boardRows,
   pointsToPrize,
   rankPlayers,
   wouldBeRank,
@@ -173,8 +172,8 @@ export class LeaderboardService {
   }
 
   /**
-   * Public board: names, companies, points, places, prizes. Never emails. Places 1–50
-   * only, plus the player's own row when they are further down.
+   * Public board: names, companies, points, places, prizes. Never emails. Every ranked
+   * player, so those below the prize line can see their place too.
    */
   async board(userId: string, now: Date) {
     const all = await this.totals();
@@ -192,7 +191,7 @@ export class LeaderboardService {
       // Players see "Эцсийн дүн" from 15:00; a game started before then can add points until 15:10
       final: now >= FINAL_CLOSE,
       prizes: PRIZE_TIERS,
-      rows: boardRows(ranked, userId).map((p) => ({
+      rows: ranked.map((p) => ({
         rank: p.rank,
         name: p.name,
         firstName: p.firstName ?? null,
