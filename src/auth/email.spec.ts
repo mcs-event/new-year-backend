@@ -1,6 +1,7 @@
 import { jwtSecret } from './jwt-secret';
 import {
   allowedDomains,
+  companyFromEmail,
   domainAllowed,
   initialsOf,
   nameFromEmail,
@@ -68,5 +69,14 @@ describe('auth helpers', () => {
     expect(() => jwtSecret({ NODE_ENV: 'production' })).toThrow();
     expect(jwtSecret({ NODE_ENV: 'production', JWT_SECRET: 'x' })).toBe('x');
     expect(jwtSecret({ NODE_ENV: 'development' })).toBeTruthy();
+  });
+
+  it('companyFromEmail: домэйнээс компанийн код, бусад домэйн AA', () => {
+    expect(companyFromEmail('erdenebaatar.a@artiors.mn')).toBe('AA');
+    expect(companyFromEmail('a@eschool.mn')).toBe('ESCHOOL');
+    expect(companyFromEmail('a@MCST.mn')).toBe('MCST');
+    expect(companyFromEmail('a@techpack.mn')).toBe('TPG');
+    expect(companyFromEmail('a@pickpack.mn')).toBe('AA');
+    expect(companyFromEmail('a@freshpack.mn')).toBe('AA');
   });
 });
