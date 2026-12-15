@@ -10,7 +10,6 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
-import { randomUUID } from 'crypto';
 import { Model } from 'mongoose';
 import { OtpEntity, UserEntity } from '../db/schemas';
 import {
@@ -18,8 +17,6 @@ import {
   MAX_FAILED_LOGINS,
   allowedDomains,
   domainAllowed,
-  initialsOf,
-  nameFromEmail,
 } from './email';
 import { MailNotConfiguredError, MailerService } from './mailer';
 import {
@@ -61,6 +58,7 @@ export class AuthService {
   /** Алхам 1: энэ имэйл нууц үг үүсгэх үү, эсвэл нууц үгээрээ нэвтрэх үү */
   async check(email: string): Promise<EmailCheckResult> {
     this.assertDomain(email);
+    await this.assertRegistered(email);
     const hasPassword = await this.userModel.exists({
       email,
       passwordHash: { $exists: true },
@@ -68,34 +66,21 @@ export class AuthService {
     return { next: hasPassword ? 'login' : 'register' };
   }
 
-  /** Хэрэглэгч байхгүй бол үүсгэнэ (нууц үггүйгээр) */
-  private async ensureUser(email: string) {
-    const name = nameFromEmail(email);
-    await this.userModel.updateOne(
-      { email },
-      {
-        $setOnInsert: {
-          id: `u-${randomUUID()}`,
-          name,
-          email,
-          company: 'TechPack',
-          initials: initialsOf(name),
-          color: '#2c7682',
-          createdAt: new Date(),
-        },
-      },
-      { upsert: true },
-    );
+  /** Зөвхөн database-д бүртгэлтэй имэйлээр нэвтэрнэ — шинэ хэрэглэгч үүсгэхгүй */
+  private async assertRegistered(email: string) {
+    if (!(await this.userModel.exists({ email }))) {
+      throw new ForbiddenException('Танд нэвтрэх эрх байхгүй байна');
+    }
   }
 
   /**
-   * Шинэ хэрэглэгч (эсвэл админ нууц үгийг нь устгасан хэрэглэгч) нууц үгээ шууд үүсгэнэ.
+   * Бүртгэлтэй, нууц үггүй хэрэглэгч (эсвэл админ нууц үгийг нь устгасан) нууц үгээ шууд үүсгэнэ.
    * Нууц үг аль хэдийн байвал 409 — өөр хүний нууц үгийг дарж бичихгүй. Мартсан бол
    * "Нууц үгээ мартсан" → админ шинэ нууц үг тавьж өгнө.
    */
   async register(email: string, password: string): Promise<UserLoginResult> {
     this.assertDomain(email);
-    await this.ensureUser(email);
+    await this.assertRegistered(email);
     const set = await this.userModel.updateOne(
       { email, passwordHash: { $exists: false } },
       {
@@ -113,10 +98,11 @@ export class AuthService {
 
   /**
    * Мэйл рүү 6 оронтой код илгээнэ (анх нууц үг үүсгэх, нууц үг мартсан хоёуланд).
-   * Мэйл бүртгэлтэй эсэхээс үл хамааран хариу ижил — хэн бүртгэлтэйг тандуулахгүй.
+   * Бүртгэлгүй имэйлд код илгээхгүй (403).
    */
   async requestOtp(email: string): Promise<OtpRequestResult> {
     this.assertDomain(email);
+    await this.assertRegistered(email);
     const now = Date.now();
     const last = await this.otpModel.findOne({ email }).lean();
     const since = last?.sentAt ? now - last.sentAt.getTime() : Infinity;
@@ -188,6 +174,7 @@ export class AuthService {
     password: string,
   ): Promise<UserLoginResult> {
     this.assertDomain(email);
+    await this.assertRegistered(email);
     const expired = () =>
       new BadRequestException(
         'Код хүчингүй эсвэл хугацаа нь дууссан. Шинэ код авна уу',
@@ -222,7 +209,6 @@ export class AuthService {
     );
     if (!used.modifiedCount) throw expired();
 
-    await this.ensureUser(email);
     await this.userModel.updateOne(
       { email },
       {

@@ -14,6 +14,12 @@ describe('auth helpers', () => {
     expect(normalizeEmail('  Bat.B@TechPack.MN ')).toBe('bat.b@techpack.mn');
     expect(normalizeEmail('no-at-sign')).toBeNull();
     expect(normalizeEmail('a b@x.mn')).toBeNull();
+    expect(normalizeEmail('oyunbold,g@techpack.mn')).toBeNull();
+    expect(normalizeEmail('a..b@x.mn')).toBeNull();
+    expect(normalizeEmail('a@x..mn')).toBeNull();
+    expect(normalizeEmail('bat-orgil.b+1@techpack.mn')).toBe(
+      'bat-orgil.b+1@techpack.mn',
+    );
     expect(normalizeEmail(42)).toBeNull();
     expect(normalizeEmail(undefined)).toBeNull();
   });
