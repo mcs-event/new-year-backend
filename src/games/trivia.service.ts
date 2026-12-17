@@ -280,7 +280,8 @@ export class TriviaService {
     const slotOf = (r: AnswerRow, index: number | null) =>
       index === null ? null : r.optionOrder.indexOf(index);
 
-    // Answered questions reveal the right answer; the open one never does
+    // The right answer is revealed only when the player got it right;
+    // wrong and timed-out answers never learn it, and the open one never does
     const answered = rows
       .filter((r) => r.answeredAt)
       .map((r) => ({
@@ -288,7 +289,9 @@ export class TriviaService {
         correct: r.correct,
         timedOut: r.chosenIndex === null,
         chosenSlot: slotOf(r, r.chosenIndex),
-        correctSlot: slotOf(r, byPos.get(r.position)?.answerIndex ?? null),
+        correctSlot: r.correct
+          ? slotOf(r, byPos.get(r.position)?.answerIndex ?? null)
+          : null,
         points: r.points,
         // Safe to send now that it's answered: lets the result screen show it
         text: byPos.get(r.position)?.question ?? '',
