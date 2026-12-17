@@ -4,7 +4,13 @@
 export const GAME_TIMEZONE = 'Asia/Ulaanbaatar';
 
 export type GameType =
-  'trivia' | 'snowrun' | 'connections' | 'whack' | 'unblock' | 'boat';
+  | 'trivia'
+  | 'snowrun'
+  | 'connections'
+  | 'whack'
+  | 'unblock'
+  | 'boat'
+  | 'memory';
 
 export const GAME_TYPES: readonly GameType[] = [
   'trivia',
@@ -13,6 +19,7 @@ export const GAME_TYPES: readonly GameType[] = [
   'whack',
   'unblock',
   'boat',
+  'memory',
 ];
 
 /** Where a game's daily content comes from. */
@@ -23,6 +30,7 @@ export const CONTENT_SOURCE: Record<GameType, 'content' | 'generated'> = {
   snowrun: 'generated',
   unblock: 'generated',
   boat: 'generated',
+  memory: 'generated',
 };
 
 export type ScheduleDay = { day: string; game: GameType };
@@ -37,7 +45,7 @@ export const SCHEDULE: readonly ScheduleDay[] = [
   { day: '2026-12-21', game: 'trivia' },
   { day: '2026-12-22', game: 'boat' },
   { day: '2026-12-23', game: 'trivia' },
-  { day: '2026-12-24', game: 'connections' },
+  { day: '2026-12-24', game: 'memory' },
 ];
 
 export const FIRST_DAY = SCHEDULE[0].day;

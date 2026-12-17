@@ -32,12 +32,12 @@ If anything in this spec conflicts with the existing code, or a decision is uncl
 | 12-20 | Sun | Trivia | content/trivia.json |
 | 12-21 | Mon | Завь ба бодлого (Boat race) | generated |
 | 12-22 | Tue | Trivia | content/trivia.json |
-| 12-23 | Wed | Холбоос (Connections) | content/connections.json |
+| 12-23 | Wed | Christmas Pairs (Memory match) | generated |
 | 12-24 | Thu | Trivia finale (closes 15:00) | content/trivia.json |
 
 Keep the schedule in one config file (`config/schedule.ts`; in this repo `new-year-backend/src/games/config/schedule.ts`) so mini games can be swapped between days after testing.
 
-> Schedule change (Dec 2026): Memory match and Spot the difference were removed and replaced by Unblock the car (12-17) and Connect the lines (12-21). Connections moved to 12-23. Later, Connect the lines was replaced by the boat race on 12-21, renamed Завь ба бодлого. On 11 Dec, Snow Dominoes (12-15) was replaced by Цасан гүйлт and Word guess (12-19) by Цасан хүн цохих; their code, content and sections were removed. This table overrides all earlier dates.
+> Schedule change (Dec 2026): Memory match and Spot the difference were removed and replaced by Unblock the car (12-17) and Connect the lines (12-21). Connections moved to 12-23. Later, Connect the lines was replaced by the boat race on 12-21, renamed Завь ба бодлого. On 11 Dec, Snow Dominoes (12-15) was replaced by Цасан гүйлт and Word guess (12-19) by Цасан хүн цохих; their code, content and sections were removed. On 17 Dec, Connections was replaced by Christmas Pairs (Memory match); the Connections code stays, off the schedule. The live dates are in `schedule.ts` (15–24 Dec, Christmas Pairs on 24 Dec). This table overrides all earlier dates.
 
 ---
 
@@ -207,7 +207,7 @@ Every mini game needs:
   3. "Зөв хариултын хаалгаар гараарай. Буруу хаалга бол уралдаан дуусна."
   4. "Зөв хаалга бүр 100 оноо. Яг голоор нь гарвал +40 хүртэл бонус. 7 асуулт."
 
-### 8.5 Холбоос (Connections), Dec 23
+### 8.5 Холбоос (Connections), off the schedule
 - 16 company-related words. Find 4 hidden groups of 4.
 - Up to 4 mistakes. The 4th mistake ends the game: 600 × (groups found ÷ 4), no bonus.
 - If solved: 600 + 100 per unused mistake (max 400).
@@ -221,6 +221,12 @@ Every mini game needs:
   ]
 }
 ```
+
+### 8.6 Christmas Pairs (Memory match), last day
+- 20 cards face down (5 columns × 4 rows), 10 pairs of voxel icons. The whole board shows on a phone without scrolling. Flip two: a pair stays open, a miss turns back after about a second.
+- The layout comes from the day's seed and stays on the server; each flip is a move that reveals one card only.
+- Two flipped cards = 1 move. Score: 600 for all pairs + bonus 400 at 10 moves, falling linearly to 0 at 40. Time only breaks ties.
+- Minimum plausible time: 5 seconds.
 
 ---
 

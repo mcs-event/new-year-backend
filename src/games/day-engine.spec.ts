@@ -36,7 +36,7 @@ describe('getGameDay', () => {
     expect(at('2026-12-23T23:59:00+08:00').game).toBe('trivia');
     expect(at('2026-12-24T14:59:00+08:00')).toMatchObject({
       state: 'active',
-      game: 'connections',
+      game: 'memory',
     });
   });
 

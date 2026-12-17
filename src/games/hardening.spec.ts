@@ -9,6 +9,7 @@ import {
   connectionsPuzzle,
   type ConnectionsSet,
 } from './content';
+import { MEMORY_ICONS, buildMemory, memoryBonus } from './memory';
 import { MINI_GAMES } from './mini-games';
 import { rankPlayers, type PlayerTotals } from './ranking';
 import { FINISH_MM, runPoints } from './snowrun-sim';
@@ -31,6 +32,7 @@ const BEST: Record<string, number> = {
   whack: whackPoints(1, 1),
   unblock: 600 + unblockBonus(MAX_SHORTEST, MAX_SHORTEST),
   boat: BOAT_QUESTIONS * (GATE_POINTS + aimBonus(0)) + FINISH_BONUS,
+  memory: 600 + memoryBonus(MEMORY_ICONS.length),
 };
 
 describe('points across the event (§6)', () => {
@@ -47,6 +49,7 @@ describe('points across the event (§6)', () => {
   it('every bonus stays within 0–400 and never grows with more time or moves', () => {
     const curves: [string, (n: number) => number, number[]][] = [
       ['unblock', (m) => unblockBonus(m, 14), range(0, 60, 1)],
+      ['memory', memoryBonus, range(0, 60, 1)],
       ['trivia', (ms) => triviaPoints(true, ms) - 200, range(0, 20_000, 250)],
     ];
     for (const [name, bonus, xs] of curves) {
@@ -70,6 +73,17 @@ describe('points across the event (§6)', () => {
 });
 
 describe('puzzle uniqueness', () => {
+  it('memory: every icon exactly twice, the same layout all day', () => {
+    for (const day of daysFor('memory')) {
+      const { layout } = buildMemory(day).solution;
+      expect(layout).toHaveLength(MEMORY_ICONS.length * 2);
+      for (const icon of MEMORY_ICONS) {
+        expect(layout.filter((c) => c === icon)).toHaveLength(2);
+      }
+      expect(buildMemory(day)).toEqual(buildMemory(day));
+    }
+  });
+
   it('connections: 16 different words, each in exactly one group, all on the board', () => {
     const set = sample<ConnectionsSet>('connections.json');
     expect(checkConnections(set).errors).toEqual([]);
