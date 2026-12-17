@@ -14,7 +14,7 @@ import {
   type AnyBulkWriteOperation,
 } from 'mongoose';
 import { UserSchema } from '../src/db/schemas';
-import { SCHEDULE } from '../src/games/config/schedule';
+import { SCHEDULE, daysFor } from '../src/games/config/schedule';
 import {
   checkConnections,
   checkOrganizers,
@@ -58,7 +58,10 @@ const sampleGuard = sample ? { source: { $ne: 'content' } } : {};
 async function main() {
   console.log(`Content: ${dir}`);
   const trivia = load('trivia.json', checkTrivia);
-  const connections = load('connections.json', checkConnections);
+  // Off the schedule its puzzle would take another game's day
+  const connections = daysFor('connections').length
+    ? load('connections.json', checkConnections)
+    : null;
   // Real emails only: sample content never sets organisers
   const organizers = sample ? null : load('organizers.json', checkOrganizers);
   if (checkOnly) return console.log('Check only: nothing written.');

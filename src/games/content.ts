@@ -98,9 +98,11 @@ export function checkConnections(input: unknown): Checked<ConnectionsSet> {
   const day = raw?.day;
   const groups = raw?.groups;
 
-  if (typeof day !== 'string' || !daysFor('connections').includes(day)) {
+  // Off the schedule there is no day to match: only the groups are checked
+  const days = daysFor('connections');
+  if (typeof day !== 'string' || (days.length > 0 && !days.includes(day))) {
     errors.push(
-      `connections: day must be a Connections day (${daysFor('connections').join(', ')})`,
+      `connections: day must be a Connections day (${days.join(', ')})`,
     );
   }
   if (!Array.isArray(groups) || groups.length !== 4) {

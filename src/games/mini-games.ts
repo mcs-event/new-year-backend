@@ -17,6 +17,13 @@ import {
 } from './connections';
 import type { ConnectionsGroup } from './content';
 import {
+  buildMemory,
+  memoryMove,
+  memoryView,
+  startProgress as memoryStart,
+  type MemoryProgress,
+} from './memory';
+import {
   generateSnowRun,
   snowRunMove,
   snowRunView,
@@ -177,6 +184,25 @@ MINI_GAMES.boat = {
     boatView(
       solution as BoatSolution,
       progress as BoatProgress | undefined,
+      done,
+    ),
+};
+
+// Christmas Pairs (§8.6): one move per flipped card; the layout stays on the server
+MINI_GAMES.memory = {
+  minMs: 5_000,
+  build: buildMemory,
+  startProgress: memoryStart,
+  move: (_data, solution, progress, card) =>
+    memoryMove(
+      solution.layout as string[],
+      progress as MemoryProgress | undefined,
+      card,
+    ),
+  view: (solution, progress, done) =>
+    memoryView(
+      solution.layout as string[],
+      progress as MemoryProgress | undefined,
       done,
     ),
 };

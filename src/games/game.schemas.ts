@@ -161,7 +161,7 @@ export class PuzzleEntity {
   @Prop({ type: Object, required: true, select: false })
   solution: Record<string, unknown>;
 
-  /** generated: built by the server from the day's seed (snow run, unblock the car, boat race) */
+  /** generated: built by the server from the day's seed (snow run, unblock the car, boat race, memory) */
   @Prop({ required: true, enum: ['content', 'sample', 'generated'] })
   source: ContentSource | 'generated';
 }
