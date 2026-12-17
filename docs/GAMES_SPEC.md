@@ -166,10 +166,10 @@ Every mini game needs:
 - Goal: slide the red car out through the exit. The red car is ours; every vehicle is drawn in our top-down voxel style (midnight-blue asphalt, walnut frame, gold-glow exit).
 - A move is one vehicle let go in a different cell (one drag, any distance). Every move counts, also two in a row of the same vehicle, so the counter only ever goes up; the server counts the same way.
 - On screen: a move counter with the shortest move count ("Хамгийн цөөн: N"), a timer, and a "Дахин эхлэх" (restart) button that resets the board and the counter but not the timer.
-- The generator builds the day's puzzle from the seed with a known shortest solution of 12–20 moves (breadth-first search over every reachable board). The server stores the shortest length (sent to the browser) and one shortest path (never sent, except the DEV "show answer" toggle).
+- The generator builds the day's puzzle from the seed with a known shortest solution of 15 moves (breadth-first search over every reachable board), 3–4 buses, and at least 3 vehicles between the red car and the exit. The server stores the shortest length (sent to the browser) and one shortest path (never sent, except the DEV "show answer" toggle).
 - Every drag is local and instant: the browser keeps the move log and sends it once the red car is out; the server replays every move (direction, bounds, no driving through vehicles), checks the red car is out and counts the moves.
 - Minimum plausible time: 10 seconds.
-- Score: 600 for solving + bonus 400 if moves ≤ shortest, falling linearly to 0 at shortest × 3 moves. Time only breaks ties.
+- Score: 600 for solving + bonus 400 if moves ≤ shortest, 5 less for each extra move (never below 0). Time only breaks ties.
 - Mongolian rules: "Машинуудыг зөвхөн чиглэлийн дагуу гулсуулна. Улаан машиныг гарц руу гарга."
 
 ### 8.3 Цасан хүн цохих (Whack a snowman), Dec 19
