@@ -79,12 +79,11 @@ describe('puzzle uniqueness', () => {
     expect([...board].sort()).toEqual([...words].sort());
   });
 
-  it('unblock: the real day builds the same 12–20 move puzzle every time', () => {
+  it('unblock: the real day builds the same 15 move puzzle every time', () => {
     for (const day of daysFor('unblock')) {
       const a = generateUnblock(`unblock:${day}`);
       expect(generateUnblock(`unblock:${day}`)).toEqual(a);
-      expect(a.data.shortest).toBeGreaterThanOrEqual(12);
-      expect(a.data.shortest).toBeLessThanOrEqual(20);
+      expect(a.data.shortest).toBe(15);
     }
   });
 });

@@ -1,6 +1,9 @@
 import {
   EXIT_ROW,
+  MAX_BUSES,
   MAX_SHORTEST,
+  MIN_BLOCKERS,
+  MIN_BUSES,
   MIN_SHORTEST,
   SIZE,
   checkUnblock,
@@ -34,7 +37,7 @@ describe('unblock generator', () => {
   });
 
   it.each(seeds)(
-    'is a legal board whose shortest solution is 12–20 and stored (%s)',
+    'is a legal, crowded board whose shortest solution is 15 and stored (%s)',
     (seed) => {
       const { data, solution } = built.get(seed)!;
       const red = data.vehicles[0];
@@ -47,6 +50,21 @@ describe('unblock generator', () => {
       for (const v of data.vehicles.slice(1)) {
         expect(v.dir === 'h' && v.row === EXIT_ROW).toBe(false);
       }
+      // Hard to get out: a few buses, and the red car's way is blocked several times
+      const buses = data.vehicles.filter((v) => v.len === 3);
+      expect(buses.length).toBeGreaterThanOrEqual(MIN_BUSES);
+      expect(buses.length).toBeLessThanOrEqual(MAX_BUSES);
+      const inTheWay = new Set(
+        cells(data)
+          .filter(
+            ([i, c]) =>
+              i !== 0 &&
+              Math.floor(c / SIZE) === EXIT_ROW &&
+              c % SIZE > red.col + 1,
+          )
+          .map(([i]) => i),
+      );
+      expect(inTheWay.size).toBeGreaterThanOrEqual(MIN_BLOCKERS);
       // A separate forward search agrees with the generator's distance
       expect(data.shortest).toBeGreaterThanOrEqual(MIN_SHORTEST);
       expect(data.shortest).toBeLessThanOrEqual(MAX_SHORTEST);
@@ -112,7 +130,7 @@ describe('checkUnblock', () => {
   });
 
   it('rejects driving through another vehicle', () => {
-    // The day's puzzle needs 12+ moves, so the red car can't reach the exit straight away
+    // The day's puzzle needs 15 moves, so the red car can't reach the exit straight away
     expect(checkUnblock(data, [{ v: 0, to: SIZE - 2 }])).toMatchObject({
       ok: false,
       reason: 'move',
@@ -169,12 +187,16 @@ describe('checkUnblock', () => {
 });
 
 describe('unblockBonus', () => {
-  it('is 400 at or under the shortest, 0 at three times it, linear between', () => {
-    expect(unblockBonus(10, 14)).toBe(400);
-    expect(unblockBonus(14, 14)).toBe(400);
-    expect(unblockBonus(28, 14)).toBe(200);
-    expect(unblockBonus(42, 14)).toBe(0);
-    expect(unblockBonus(99, 14)).toBe(0);
-    expect(unblockBonus(15, 14)).toBe(Math.round((400 * 27) / 28));
+  it('is 400 at or under the shortest, 5 less for each extra move, never below 0', () => {
+    expect(unblockBonus(10, 15)).toBe(400);
+    expect(unblockBonus(15, 15)).toBe(400);
+    expect(unblockBonus(16, 15)).toBe(395);
+    expect(unblockBonus(25, 15)).toBe(350);
+    expect(unblockBonus(94, 15)).toBe(5);
+    expect(unblockBonus(95, 15)).toBe(0);
+    expect(unblockBonus(200, 15)).toBe(0);
+    expect(unblockBonus(Infinity, 15)).toBe(0);
+    // The same price per move whatever the puzzle's length
+    expect(unblockBonus(21, 20)).toBe(395);
   });
 });
