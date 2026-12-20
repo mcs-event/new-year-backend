@@ -62,6 +62,24 @@ describe('2026 seating access', () => {
             { name: 'Mate', company: 'AA', me: false },
           ],
         });
+      // all tables: admins only for now, even once published
+      if (!isAdmin) await expect(controller.seating(request)).rejects.toThrow();
+      else
+        expect(await controller.seating(request)).toEqual({
+          tables: [
+            {
+              number: 1,
+              guests: [
+                { name: 'Test', company: 'EM', me: true },
+                { name: 'Mate', company: 'AA', me: false },
+              ],
+            },
+            {
+              number: 2,
+              guests: [{ name: 'Other', company: 'EM', me: false }],
+            },
+          ],
+        });
       expect(seatingContent(plan, 'unassigned')).toEqual({
         number: null,
         guests: [],
