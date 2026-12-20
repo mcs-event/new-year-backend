@@ -1,3 +1,5 @@
+import { REVEALS } from '../config/reveals';
+
 export type SeatingPlan = {
   _id: string;
   published: boolean;
@@ -7,9 +9,14 @@ export type SeatingPlan = {
   }[];
 };
 
-// Manual publication only. Neither the agenda clock nor DEV preview grants access.
+/** The table screen opens for everyone at REVEALS.table, by the server's real clock
+ *  (never the DEV clock or preview header). Before that: admins, or a manual publish. */
+export const tableOpen = (now = Date.now()) => now >= Date.parse(REVEALS.table);
+
 export function seatingFilter(admin?: boolean) {
-  return admin === true ? { _id: '2026' } : { _id: '2026', published: true };
+  return admin === true || tableOpen()
+    ? { _id: '2026' }
+    : { _id: '2026', published: true };
 }
 
 type Table = SeatingPlan['tables'][number];

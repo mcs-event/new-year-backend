@@ -5,6 +5,55 @@ import { seatingContent } from './seating';
 import { WinterController } from './winter.controller';
 
 describe('2026 seating access', () => {
+  // before the noon reveal unless a test moves the clock
+  beforeEach(() =>
+    jest
+      .spyOn(Date, 'now')
+      .mockReturnValue(Date.parse('2026-12-21T11:59:59+08:00')),
+  );
+  afterEach(() => jest.restoreAllMocks());
+
+  it('opens the table for everyone at 12:00 on 21 Dec, unpublished or not', async () => {
+    const plan = {
+      _id: '2026',
+      published: false,
+      tables: [
+        { number: 3, guests: [{ userId: 'a', name: 'Test', company: 'EM' }] },
+      ],
+    };
+    const users = {
+      findOne: () => ({ select: () => ({ lean: () => ({ isAdmin: false }) }) }),
+      db: {
+        collection: () => ({
+          findOne: (filter: { published?: boolean }) =>
+            filter.published === undefined ||
+            filter.published === plan.published
+              ? plan
+              : null,
+        }),
+      },
+    };
+    const controller = new WinterController(
+      users as unknown as Model<UserEntity>,
+    );
+    const request = {
+      portalUser: { sub: 'a' },
+      headers: {},
+    } as unknown as UserRequest;
+    expect((await controller.profile(request)).seatingVisible).toBe(false);
+    expect((await controller.reveal(request, 'table')).open).toBe(false);
+    jest
+      .spyOn(Date, 'now')
+      .mockReturnValue(Date.parse('2026-12-21T12:00:00+08:00'));
+    expect(await controller.profile(request)).toMatchObject({
+      seatingVisible: true,
+      table: 3,
+    });
+    expect((await controller.reveal(request, 'table')).open).toBe(true);
+    // all tables stay admins-only
+    await expect(controller.seating(request)).rejects.toThrow();
+  });
+
   it.each([
     [false, false, false],
     [true, false, true],
