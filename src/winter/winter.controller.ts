@@ -17,7 +17,12 @@ import { UserEntity } from '../db/schemas';
 import { REVEALS, isRevealId } from '../config/reveals';
 import { previewReveal, requestNow } from '../games/dev-mode';
 import { OrganizerGuard } from '../games/organizer.guard';
-import { seatingFilter, seatingContent, type SeatingPlan } from './seating';
+import {
+  allSeatingContent,
+  seatingFilter,
+  seatingContent,
+  type SeatingPlan,
+} from './seating';
 import { SAMPLE_AGENDA } from './reveal-content';
 
 const calendar = new Intl.DateTimeFormat('en-CA', {
@@ -96,6 +101,28 @@ export class WinterController {
       requestNow(req).getTime() >= Date.parse(revealAt) || previewReveal(req);
     if (!open) return { id, revealAt, open: false };
     return { id, revealAt, open: true, content: SAMPLE_AGENDA };
+  }
+
+  /**
+   * Бүх ширээ: одоохондоо зөвхөн админд. Бүгдэд нээхдээ доорх `isAdmin` шалгалтыг
+   * устгана; тэгвэл өөрийн ширээтэй ижил дүрмээр (нийтлэгдсэн үед) нээгдэнэ.
+   */
+  @Get('seating')
+  @Header('Cache-Control', 'private, no-store')
+  @UseGuards(UserGuard)
+  async seating(@Req() req: UserRequest) {
+    const user = await this.users
+      .findOne({ id: req.portalUser.sub })
+      .select('isAdmin')
+      .lean();
+    if (!user) throw new NotFoundException('Оролцогч олдсонгүй');
+    if (!user.isAdmin)
+      throw new NotFoundException('Ширээний хуваарилалт нээгдээгүй');
+    const plan = await this.plans.findOne(seatingFilter(user.isAdmin), {
+      projection: { tables: 1 },
+    });
+    if (!plan) throw new NotFoundException('Ширээний хуваарилалт нээгдээгүй');
+    return { tables: allSeatingContent(plan, req.portalUser.sub) };
   }
 
   /** Зохион байгуулагч оролцогчийн шинэ жилийн профайлыг тохируулна */

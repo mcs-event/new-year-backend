@@ -12,15 +12,27 @@ export function seatingFilter(admin?: boolean) {
   return admin === true ? { _id: '2026' } : { _id: '2026', published: true };
 }
 
+type Table = SeatingPlan['tables'][number];
+
+/** Guests as the app shows them: no user ids, only who "me" is */
+const guestsFor = (table: Table, id: string) =>
+  table.guests.map(({ name, company, userId }) => ({
+    name,
+    company,
+    me: userId === id,
+  }));
+
 export function seatingContent(plan: SeatingPlan, id: string) {
   const table = plan.tables?.find((t) => t.guests.some((g) => g.userId === id));
   return {
     number: table?.number ?? null,
-    guests:
-      table?.guests.map(({ name, company, userId }) => ({
-        name,
-        company,
-        me: userId === id,
-      })) ?? [],
+    guests: table ? guestsFor(table, id) : [],
   };
+}
+
+/** Every table in number order, for "see all tables" */
+export function allSeatingContent(plan: SeatingPlan, id: string) {
+  return [...(plan.tables ?? [])]
+    .sort((a, b) => a.number - b.number)
+    .map((t) => ({ number: t.number, guests: guestsFor(t, id) }));
 }
