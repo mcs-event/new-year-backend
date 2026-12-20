@@ -17,7 +17,8 @@ import { UserEntity } from '../db/schemas';
 import { REVEALS, isRevealId } from '../config/reveals';
 import { previewReveal, requestNow } from '../games/dev-mode';
 import { OrganizerGuard } from '../games/organizer.guard';
-import { SAMPLE_AGENDA, tableFor } from './reveal-content';
+import { seatingFilter, seatingContent, type SeatingPlan } from './seating';
+import { SAMPLE_AGENDA } from './reveal-content';
 
 const calendar = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Ulaanbaatar',
@@ -38,11 +39,19 @@ export class WinterController {
     @InjectModel(UserEntity.name) private readonly users: Model<UserEntity>,
   ) {}
 
-  /**
-   * Нэвтэрсэн хүний нэр, компани, админ эсэх л буцна. Тоймын өгөгдөл (ажилд орсон
-   * огноо, хэлтэс, албан тушаал, ижил орд/төрсөн өдөртэй хүмүүсийн нэр) энд ирэхгүй:
-   * түгжигдсэн дэлгэцийн өгөгдөл network-ээр харагдах ёсгүй.
-   */
+  private get plans() {
+    return this.users.db.collection<SeatingPlan>('seatingPlans');
+  }
+
+  private myPlan(id: string, admin?: boolean) {
+    return this.plans.findOne(seatingFilter(admin), {
+      projection: {
+        _id: 1,
+        tables: { $elemMatch: { 'guests.userId': id } },
+      },
+    });
+  }
+
   @Get('me')
   @Header('Cache-Control', 'no-store')
   @UseGuards(UserGuard)
@@ -52,50 +61,41 @@ export class WinterController {
       .select('name company isAdmin -_id')
       .lean();
     if (!user) throw new NotFoundException('Оролцогч олдсонгүй');
+    const plan = await this.myPlan(req.portalUser.sub, user.isAdmin);
     return {
+      seatingVisible: !!plan,
+      table: plan?.tables?.[0]?.number ?? null,
       name: user.name,
       company: user.company,
-      // Админд зөвхөн нууц үг тохируулах дэлгэц харагдана
       admin: !!user.isAdmin,
     };
   }
 
-  /**
-   * A locked screen (config/reveals.ts). Before its date the answer is only the date;
-   * the content is never sent. Developer mode can preview it with a header.
-   */
   @Get('reveal/:id')
+  @Header('Cache-Control', 'private, no-store')
   @UseGuards(UserGuard)
   async reveal(@Req() req: UserRequest, @Param('id') id: string) {
     if (!isRevealId(id)) throw new NotFoundException('Ийм хэсэг алга');
+    if (id === 'table') {
+      const user = await this.users
+        .findOne({ id: req.portalUser.sub })
+        .select('isAdmin')
+        .lean();
+      if (!user) throw new NotFoundException('Оролцогч олдсонгүй');
+      const plan = await this.myPlan(req.portalUser.sub, user.isAdmin);
+      if (!plan) return { id, open: false, revealAt: null };
+      return {
+        id,
+        open: true,
+        revealAt: null,
+        content: seatingContent(plan, req.portalUser.sub),
+      };
+    }
     const revealAt = REVEALS[id];
     const open =
       requestNow(req).getTime() >= Date.parse(revealAt) || previewReveal(req);
     if (!open) return { id, revealAt, open: false };
-    if (id === 'agenda')
-      return { id, revealAt, open: true, content: SAMPLE_AGENDA };
-    const user = await this.users
-      .findOne({ id: req.portalUser.sub })
-      .select('name tableNo')
-      .lean();
-    if (!user) throw new NotFoundException('Оролцогч олдсонгүй');
-    // Нэг ширээнд суусан хүмүүс нэг групп
-    const tablemates = user.tableNo
-      ? await this.users
-          .find({ tableNo: user.tableNo })
-          .select('name -_id')
-          .sort({ name: 1 })
-          .lean()
-      : [];
-    return {
-      id,
-      revealAt,
-      open: true,
-      content: tableFor({
-        ...user,
-        tablemates: tablemates.map(({ name }) => name),
-      }),
-    };
+    return { id, revealAt, open: true, content: SAMPLE_AGENDA };
   }
 
   /** Зохион байгуулагч оролцогчийн шинэ жилийн профайлыг тохируулна */
@@ -114,6 +114,14 @@ export class WinterController {
       throw new BadRequestException('Имэйл шаардлагатай');
     const fields: Partial<UserEntity> = {};
     if (body.table !== undefined) {
+      if (
+        await this.plans.findOne(seatingFilter(true), {
+          projection: { _id: 1 },
+        })
+      )
+        throw new BadRequestException(
+          'Ширээг нэгдсэн хуваарилалтаас шинэчилнэ',
+        );
       // null эсвэл 0 = ширээ хуваарилаагүй
       const table = body.table ?? 0;
       if (!Number.isInteger(table) || table < 0 || table > 999)
