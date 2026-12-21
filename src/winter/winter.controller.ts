@@ -105,7 +105,15 @@ export class WinterController {
     }
     const revealAt = REVEALS[id];
     const open =
-      requestNow(req).getTime() >= Date.parse(revealAt) || previewReveal(req);
+      requestNow(req).getTime() >= Date.parse(revealAt) ||
+      previewReveal(req) ||
+      // admins see the (sample) agenda before its reveal
+      !!(
+        await this.users
+          .findOne({ id: req.portalUser.sub })
+          .select('isAdmin')
+          .lean()
+      )?.isAdmin;
     if (!open) return { id, revealAt, open: false };
     return { id, revealAt, open: true, content: SAMPLE_AGENDA };
   }

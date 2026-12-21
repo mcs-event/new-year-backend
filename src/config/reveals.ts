@@ -3,7 +3,7 @@
 // Change a date here; the app picks it up on the next request.
 export const REVEALS = {
   /** Хөтөлбөр (Run of Show) */
-  agenda: '2026-12-21T14:00:00+08:00',
+  agenda: '2026-12-21T15:00:00+08:00',
   /** Ширээ (Your Table): нэг ширээнд суух хүмүүс */
   table: '2026-12-21T12:00:00+08:00',
 } as const;
