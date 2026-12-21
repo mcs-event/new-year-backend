@@ -147,3 +147,33 @@ describe('2026 seating access', () => {
     },
   );
 });
+
+describe('agenda before its reveal', () => {
+  // requestNow() reads new Date(), so fix the whole clock, not just Date.now
+  beforeEach(() =>
+    jest
+      .useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] })
+      .setSystemTime(Date.parse('2026-12-21T13:59:00+08:00')),
+  );
+  afterEach(() => jest.useRealTimers());
+
+  it.each([
+    [false, false],
+    [true, true],
+  ])('admin=%s sees it=%s', async (isAdmin, open) => {
+    const users = {
+      findOne: () => ({ select: () => ({ lean: () => ({ isAdmin }) }) }),
+    };
+    const controller = new WinterController(
+      users as unknown as Model<UserEntity>,
+    );
+    const request = {
+      portalUser: { sub: 'a' },
+      headers: {},
+    } as unknown as UserRequest;
+    const result = await controller.reveal(request, 'agenda');
+    expect(result.open).toBe(open);
+    if (open) expect(result).toHaveProperty('content.sample', true);
+    else expect(result).not.toHaveProperty('content');
+  });
+});
