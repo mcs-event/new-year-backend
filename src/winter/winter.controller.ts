@@ -20,6 +20,7 @@ import { OrganizerGuard } from '../games/organizer.guard';
 import {
   allSeatingContent,
   seatingFilter,
+  tableOpen,
   seatingContent,
   type SeatingPlan,
 } from './seating';
@@ -88,7 +89,13 @@ export class WinterController {
         .lean();
       if (!user) throw new NotFoundException('Оролцогч олдсонгүй');
       const plan = await this.myPlan(req.portalUser.sub, user.isAdmin);
-      if (!plan) return { id, open: false, revealAt: null };
+      // Until the reveal time the app counts down to it; after it, no plan means nothing to show
+      if (!plan)
+        return {
+          id,
+          open: false,
+          revealAt: tableOpen() ? null : REVEALS.table,
+        };
       return {
         id,
         open: true,
