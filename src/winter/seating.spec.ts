@@ -47,6 +47,7 @@ describe('2026 seating access', () => {
       open: false,
       revealAt: '2026-12-21T12:00:00+08:00',
     });
+    await expect(controller.seating(request)).rejects.toThrow();
     jest
       .spyOn(Date, 'now')
       .mockReturnValue(Date.parse('2026-12-21T12:00:00+08:00'));
@@ -55,8 +56,12 @@ describe('2026 seating access', () => {
       table: 3,
     });
     expect((await controller.reveal(request, 'table')).open).toBe(true);
-    // all tables stay admins-only
-    await expect(controller.seating(request)).rejects.toThrow();
+    // all tables open with it
+    expect(await controller.seating(request)).toEqual({
+      tables: [
+        { number: 3, guests: [{ name: 'Test', company: 'EM', me: true }] },
+      ],
+    });
   });
 
   it.each([
@@ -116,8 +121,8 @@ describe('2026 seating access', () => {
             { name: 'Mate', company: 'AA', me: false },
           ],
         });
-      // all tables: admins only for now, even once published
-      if (!isAdmin) await expect(controller.seating(request)).rejects.toThrow();
+      // all tables: the same rule as my table
+      if (!visible) await expect(controller.seating(request)).rejects.toThrow();
       else
         expect(await controller.seating(request)).toEqual({
           tables: [
