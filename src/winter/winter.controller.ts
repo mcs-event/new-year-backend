@@ -111,8 +111,8 @@ export class WinterController {
   }
 
   /**
-   * Бүх ширээ: одоохондоо зөвхөн админд. Бүгдэд нээхдээ доорх `isAdmin` шалгалтыг
-   * устгана; тэгвэл өөрийн ширээтэй ижил дүрмээр (нийтлэгдсэн үед) нээгдэнэ.
+   * Бүх ширээ: өөрийн ширээтэй ижил дүрмээр нээгдэнэ (REVEALS.table-ийн цагаас хойш,
+   * эсвэл нийтлэгдсэн үед); админ үргэлж харна.
    */
   @Get('seating')
   @Header('Cache-Control', 'private, no-store')
@@ -123,8 +123,6 @@ export class WinterController {
       .select('isAdmin')
       .lean();
     if (!user) throw new NotFoundException('Оролцогч олдсонгүй');
-    if (!user.isAdmin)
-      throw new NotFoundException('Ширээний хуваарилалт нээгдээгүй');
     const plan = await this.plans.findOne(seatingFilter(user.isAdmin), {
       projection: { tables: 1 },
     });
