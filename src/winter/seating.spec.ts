@@ -41,7 +41,12 @@ describe('2026 seating access', () => {
       headers: {},
     } as unknown as UserRequest;
     expect((await controller.profile(request)).seatingVisible).toBe(false);
-    expect((await controller.reveal(request, 'table')).open).toBe(false);
+    // locked: counts down to the reveal time, no content
+    expect(await controller.reveal(request, 'table')).toEqual({
+      id: 'table',
+      open: false,
+      revealAt: '2026-12-21T12:00:00+08:00',
+    });
     jest
       .spyOn(Date, 'now')
       .mockReturnValue(Date.parse('2026-12-21T12:00:00+08:00'));
