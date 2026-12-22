@@ -77,11 +77,6 @@ export type MiniGame = {
   minMs: number;
   /** Generated games build the day's puzzle; content games come from seed:content */
   build?: (day: string) => { data: object; solution: Record<string, unknown> };
-  /**
-   * Each player's own solution from a seed with their id, so no two players get the
-   * same questions. Its data must match what build gives (the browser gets build's).
-   */
-  solutionFor?: (day: string, userId: string) => Record<string, unknown>;
   /** One-shot games: the whole solution is sent once */
   check?: (data: Data, submission: unknown) => CheckResult;
   bonus?: (durationMs: number, check: CheckResult, data: Data) => number;
@@ -177,7 +172,6 @@ MINI_GAMES.boat = {
   // The first question gate can't be reached before ~6.4 s (3 s countdown + rowing)
   minMs: 6_000,
   build: (day) => generateBoat(`boat:${day}`),
-  solutionFor: (day, userId) => generateBoat(`boat:${day}:${userId}`).solution,
   startProgress: boatStart,
   move: (_data, solution, progress, move, atMs) =>
     boatMove(
@@ -197,8 +191,7 @@ MINI_GAMES.boat = {
 // Christmas Pairs (§8.6): one move per flipped card; the layout stays on the server
 MINI_GAMES.memory = {
   minMs: 5_000,
-  build: (day) => buildMemory(day),
-  solutionFor: (day, userId) => buildMemory(day, userId).solution,
+  build: buildMemory,
   startProgress: memoryStart,
   move: (_data, solution, progress, card) =>
     memoryMove(
