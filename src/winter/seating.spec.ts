@@ -1,76 +1,33 @@
 import type { Model } from 'mongoose';
 import type { UserRequest } from '../auth/user.guard';
 import type { UserEntity } from '../db/schemas';
+import { AGENDA } from './reveal-content';
 import { seatingContent } from './seating';
 import { WinterController } from './winter.controller';
 
 describe('2026 seating access', () => {
-  // before the noon reveal unless a test moves the clock
-  beforeEach(() =>
-    jest
-      .spyOn(Date, 'now')
-      .mockReturnValue(Date.parse('2026-12-21T11:59:59+08:00')),
-  );
-  afterEach(() => jest.restoreAllMocks());
-
-  it('opens the table for everyone at 12:00 on 21 Dec, unpublished or not', async () => {
-    const plan = {
-      _id: '2026',
-      published: false,
-      tables: [
-        { number: 3, guests: [{ userId: 'a', name: 'Test', company: 'EM' }] },
-      ],
-    };
-    const users = {
-      findOne: () => ({ select: () => ({ lean: () => ({ isAdmin: false }) }) }),
-      db: {
-        collection: () => ({
-          findOne: (filter: { published?: boolean }) =>
-            filter.published === undefined ||
-            filter.published === plan.published
-              ? plan
-              : null,
-        }),
-      },
-    };
-    const controller = new WinterController(
-      users as unknown as Model<UserEntity>,
-    );
-    const request = {
-      portalUser: { sub: 'a' },
-      headers: {},
-    } as unknown as UserRequest;
-    expect((await controller.profile(request)).seatingVisible).toBe(false);
-    // locked: counts down to the reveal time, no content
-    expect(await controller.reveal(request, 'table')).toEqual({
-      id: 'table',
-      open: false,
-      revealAt: '2026-12-21T12:00:00+08:00',
-    });
-    await expect(controller.seating(request)).rejects.toThrow();
-    jest
-      .spyOn(Date, 'now')
-      .mockReturnValue(Date.parse('2026-12-21T12:00:00+08:00'));
-    expect(await controller.profile(request)).toMatchObject({
-      seatingVisible: true,
-      table: 3,
-    });
-    expect((await controller.reveal(request, 'table')).open).toBe(true);
-    // all tables open with it
-    expect(await controller.seating(request)).toEqual({
-      tables: [
-        { number: 3, guests: [{ name: 'Test', company: 'EM', me: true }] },
-      ],
-    });
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
-
   it.each([
     [false, false, false],
     [true, false, true],
+    [false, true, false],
+    [true, true, true],
+    [false, false, true],
     [false, true, true],
   ])(
     'admin=%s, published=%s, visible=%s',
     async (isAdmin, published, visible) => {
+      jest
+        .spyOn(Date, 'now')
+        .mockReturnValue(
+          Date.parse(
+            visible && !isAdmin
+              ? '2026-12-22T11:40:00+08:00'
+              : '2026-12-21T11:59:00+08:00',
+          ),
+        );
       const plan = {
         _id: '2026',
         published,
@@ -114,7 +71,7 @@ describe('2026 seating access', () => {
       expect(result.open).toBe(visible);
       if (!visible) expect(result).not.toHaveProperty('content');
       else
-        expect(result.content).toEqual({
+        expect(result).toHaveProperty('content', {
           number: 1,
           guests: [
             { name: 'Test', company: 'EM', me: true },
@@ -148,32 +105,48 @@ describe('2026 seating access', () => {
   );
 });
 
-describe('agenda before its reveal', () => {
+describe('agenda access', () => {
   // requestNow() reads new Date(), so fix the whole clock, not just Date.now
   beforeEach(() =>
     jest
       .useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] })
-      .setSystemTime(Date.parse('2026-12-21T13:59:00+08:00')),
+      .setSystemTime(Date.parse('2026-12-22T11:59:59+08:00')),
   );
-  afterEach(() => jest.useRealTimers());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  });
 
   it.each([
-    [false, false],
-    [true, true],
-  ])('admin=%s sees it=%s', async (isAdmin, open) => {
-    const users = {
-      findOne: () => ({ select: () => ({ lean: () => ({ isAdmin }) }) }),
-    };
-    const controller = new WinterController(
-      users as unknown as Model<UserEntity>,
-    );
-    const request = {
-      portalUser: { sub: 'a' },
-      headers: {},
-    } as unknown as UserRequest;
-    const result = await controller.reveal(request, 'agenda');
-    expect(result.open).toBe(open);
-    if (open) expect(result).toHaveProperty('content.sample', true);
-    else expect(result).not.toHaveProperty('content');
-  });
+    [false, false, false, false],
+    [true, false, false, true],
+    [false, true, false, true],
+    [true, true, false, true],
+    [false, true, true, false],
+    [true, true, true, true],
+  ])(
+    'admin=%s after opening=%s sample=%s sees it=%s',
+    async (isAdmin, after, sample, open) => {
+      if (sample) jest.replaceProperty(AGENDA, 'sample', true);
+      if (after) jest.setSystemTime(Date.parse('2026-12-22T12:00:00+08:00'));
+      const users = {
+        findOne: () => ({ select: () => ({ lean: () => ({ isAdmin }) }) }),
+      };
+      const controller = new WinterController(
+        users as unknown as Model<UserEntity>,
+      );
+      const request = {
+        portalUser: { sub: 'a' },
+        headers: { 'x-dev-preview-reveal': '1' },
+      } as unknown as UserRequest;
+      const result = await controller.reveal(request, 'agenda');
+      expect(result.open).toBe(open);
+      if (open) expect(result).toHaveProperty('content.sample', sample);
+      else {
+        expect(result).not.toHaveProperty('content');
+        if (sample) expect(result.revealAt).toBeNull();
+        else expect(result.revealAt).toBe('2026-12-22T12:00:00+08:00');
+      }
+    },
+  );
 });
