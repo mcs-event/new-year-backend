@@ -7,7 +7,6 @@ import {
   startProgress,
   type MemoryProgress,
 } from './memory';
-import { MINI_GAMES } from './mini-games';
 
 const { solution } = buildMemory('2026-12-24');
 const layout = solution.layout;
@@ -93,18 +92,5 @@ describe('memoryView', () => {
         .sort((a, b) => a - b),
     ).toEqual([pairs[0][0], pairs[0][1], pairs[3][0]].sort((a, b) => a - b));
     expect(Object.keys(memoryView(layout, p, true).faces)).toHaveLength(20);
-  });
-});
-
-describe('memory: each player their own layout', () => {
-  const solutionFor = MINI_GAMES.memory!.solutionFor!;
-
-  it('gives two players different layouts, and one player the same every time', () => {
-    const first = solutionFor('2026-12-24', 'user-a');
-    expect(first).not.toEqual(solutionFor('2026-12-24', 'user-b'));
-    expect(solutionFor('2026-12-24', 'user-a')).toEqual(first);
-    expect((first.layout as string[]).slice().sort()).toEqual(
-      layout.slice().sort(),
-    );
   });
 });

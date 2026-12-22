@@ -197,8 +197,7 @@ MINI_GAMES.boat = {
 // Christmas Pairs (§8.6): one move per flipped card; the layout stays on the server
 MINI_GAMES.memory = {
   minMs: 5_000,
-  build: (day) => buildMemory(day),
-  solutionFor: (day, userId) => buildMemory(day, userId).solution,
+  build: buildMemory,
   startProgress: memoryStart,
   move: (_data, solution, progress, card) =>
     memoryMove(

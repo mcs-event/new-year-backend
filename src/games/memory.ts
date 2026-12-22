@@ -32,11 +32,10 @@ export function memoryBonus(moves: number): number {
   );
 }
 
-/** With userId: that player's own layout (MINI_GAMES.memory.solutionFor) */
-export function buildMemory(day: string, userId?: string) {
+export function buildMemory(day: string) {
   const layout = seededShuffle(
     MEMORY_ICONS.flatMap((icon) => [icon, icon]),
-    userId ? `memory:${day}:${userId}` : `memory:${day}`,
+    `memory:${day}`,
   );
   return { data: { rows: ROWS, cols: COLS }, solution: { layout } };
 }
