@@ -171,7 +171,7 @@ export class GamesAdminService {
     return this.player(id);
   }
 
-  /** The 50 prize places with emails. Final only after 24 Dec 15:00. */
+  /** The 50 prize places with emails. Final only after 24 Dec 17:00. */
   async winners(now: Date) {
     const ranked = (await this.leaderboard.standings())
       .filter((s) => s.rank !== null && s.prize !== null)
@@ -190,7 +190,7 @@ export class GamesAdminService {
       prize: r.prize!,
     }));
     return {
-      // Winners are final once the last game started by 15:00 has ended
+      // Winners are final once the last game started by 17:00 has ended
       final: now >= FINAL_BOARD,
       total: rows.reduce((sum, r) => sum + r.prize, 0),
       rows,

@@ -54,8 +54,8 @@ export const LAST_DAY = SCHEDULE[SCHEDULE.length - 1].day;
 /** Each game day's game opens at this Ulaanbaatar time (and closes at midnight). */
 export const OPENS_AT = '12:00';
 
-/** The last day closes early: no new games after 24 Dec 15:00 Ulaanbaatar. */
-export const FINAL_CLOSE = new Date('2026-12-24T15:00:00+08:00');
+/** The last day closes early: no new games after 24 Dec 17:00 Ulaanbaatar. */
+export const FINAL_CLOSE = new Date('2026-12-24T17:00:00+08:00');
 
 export function gameForDay(day: string): GameType | null {
   return SCHEDULE.find((d) => d.day === day)?.game ?? null;

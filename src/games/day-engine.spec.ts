@@ -34,14 +34,14 @@ describe('getGameDay', () => {
     expect(at('2026-12-18T12:00:00+08:00').game).toBe('unblock');
     expect(at('2026-12-22T12:00:00+08:00').game).toBe('boat');
     expect(at('2026-12-23T23:59:00+08:00').game).toBe('trivia');
-    expect(at('2026-12-24T14:59:00+08:00')).toMatchObject({
+    expect(at('2026-12-24T16:59:00+08:00')).toMatchObject({
       state: 'active',
       game: 'memory',
     });
   });
 
-  it('closes at 24 Dec 15:00 and stays closed', () => {
-    expect(at('2026-12-24T15:00:00+08:00')).toMatchObject({
+  it('closes at 24 Dec 17:00 and stays closed', () => {
+    expect(at('2026-12-24T17:00:00+08:00')).toMatchObject({
       state: 'closed',
       game: null,
     });
@@ -85,7 +85,7 @@ describe('calendar', () => {
   it('shows everything locked before the start and nothing playable after the close', () => {
     const before = calendar(at('2026-12-10T09:00:00+08:00'), new Set());
     expect(before.every((d) => d.status === 'locked')).toBe(true);
-    const after = calendar(at('2026-12-24T16:00:00+08:00'), new Set());
+    const after = calendar(at('2026-12-24T18:00:00+08:00'), new Set());
     expect(after.every((d) => d.status === 'missed')).toBe(true);
   });
 });
@@ -131,7 +131,7 @@ describe('developer mode', () => {
   });
 });
 
-describe('opening hours (12:00 until midnight, 24 Dec until 15:00)', () => {
+describe('opening hours (12:00 until midnight, 24 Dec until 17:00)', () => {
   const ub = (s: string) => new Date(`${s}+08:00`);
 
   it('refuses a start at 11:59 and allows one at 12:00 and 23:59', () => {
@@ -151,12 +151,12 @@ describe('opening hours (12:00 until midnight, 24 Dec until 15:00)', () => {
     });
   });
 
-  it('closes 24 Dec at 15:00', () => {
-    expect(startRefusal(at('2026-12-24T14:59:59+08:00'))).toBeNull();
-    const after = at('2026-12-24T15:00:00+08:00');
+  it('closes 24 Dec at 17:00', () => {
+    expect(startRefusal(at('2026-12-24T16:59:59+08:00'))).toBeNull();
+    const after = at('2026-12-24T17:00:00+08:00');
     expect(after.state).toBe('closed');
     expect(startRefusal(after)).not.toBeNull();
-    expect(hoursFor('2026-12-24').closesAt).toEqual(ub('2026-12-24T15:00:00'));
+    expect(hoursFor('2026-12-24').closesAt).toEqual(ub('2026-12-24T17:00:00'));
   });
 
   it('lets a late start finish within 10 minutes, but not later', () => {
@@ -168,9 +168,9 @@ describe('opening hours (12:00 until midnight, 24 Dec until 15:00)', () => {
     const early = { day: '2026-12-16', startedAt: ub('2026-12-16T13:00:00') };
     expect(stillPlayable(early, ub('2026-12-16T23:59:00'))).toBe(true);
     expect(stillPlayable(early, ub('2026-12-17T00:00:00'))).toBe(false);
-    // 24 Dec: started 14:59, playable until 15:09; the board freezes at 15:10
-    const final = { day: '2026-12-24', startedAt: ub('2026-12-24T14:59:00') };
-    expect(playableUntil(final)).toEqual(ub('2026-12-24T15:09:00'));
-    expect(FINAL_BOARD).toEqual(ub('2026-12-24T15:10:00'));
+    // 24 Dec: started 16:59, playable until 17:09; the board freezes at 17:10
+    const final = { day: '2026-12-24', startedAt: ub('2026-12-24T16:59:00') };
+    expect(playableUntil(final)).toEqual(ub('2026-12-24T17:09:00'));
+    expect(FINAL_BOARD).toEqual(ub('2026-12-24T17:10:00'));
   });
 });
