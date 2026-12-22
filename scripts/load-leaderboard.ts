@@ -7,7 +7,7 @@
 // 3. Everyone opens the board at the same moment (the 17:00 party).
 // 4. For a while, points keep changing; each stream gets "changed" and its client refetches
 //    after 400 ms, exactly as the app does. One burst of 10 changes inside a second, too.
-// 5. Everyone opens the frozen final board at once (after 24 Dec 15:00).
+// 5. Everyone opens the frozen final board at once (after 24 Dec 17:00).
 // Fails (exit 1) on any error, a slow p95, or a change that doesn't reach every stream in time.
 //
 // Developer mode only: it uses /games/dev/* (404 in production). The 170 clients share the 5
@@ -18,7 +18,7 @@ const PLAYERS = Number(process.env.PLAYERS ?? 170);
 const LIVE_MS = Number(process.env.LIVE_MS ?? 45_000);
 const CHANGE_EVERY_MS = 5_000;
 const DURING = '2026-12-20T12:00:00+08:00';
-const FINAL = '2026-12-24T15:00:01+08:00';
+const FINAL = '2026-12-24T17:00:01+08:00';
 // The stream checks for changes every 3 s per API instance
 const LIMITS = { p95Ms: 1_000, fanOutMs: 3_000 + 1_500 };
 
@@ -253,7 +253,7 @@ async function main() {
       `a change took ${(Math.max(...firstHeard) + pct(fanOut, 100)).toFixed(0)}ms to reach every stream (> ${LIMITS.fanOutMs}ms)`,
     newVersions.length === 0 && 'no change reached the streams',
     final.find((r) => r.ok)?.body?.final !== true &&
-      'the board after 24 Dec 15:00 is not final',
+      'the board after 24 Dec 17:00 is not final',
   ].filter(Boolean);
 
   console.log(

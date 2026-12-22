@@ -40,7 +40,7 @@ export class LeaderboardService {
     private readonly state: Model<AppStateEntity>,
   ) {}
 
-  /** DAILY_LOGIN_POINTS for the first visit of each game day, until 24 Dec 15:00 (0 = off). */
+  /** DAILY_LOGIN_POINTS for the first visit of each game day, until 24 Dec 17:00 (0 = off). */
   async checkin(userId: string, now: Date): Promise<boolean> {
     if (DAILY_LOGIN_POINTS <= 0) return false;
     const { state, day } = getGameDay(now);
@@ -65,8 +65,8 @@ export class LeaderboardService {
   }
 
   /**
-   * Totals per player. No game starts after 24 Dec 15:00, and one started before can
-   * still finish until 15:10 (FINAL_BOARD): then the board is frozen.
+   * Totals per player. No game starts after 24 Dec 17:00, and one started before can
+   * still finish until 17:10 (FINAL_BOARD): then the board is frozen.
    */
   private async totals() {
     const [logins, games] = await Promise.all([
@@ -190,7 +190,7 @@ export class LeaderboardService {
     if (!row && mine && !organizer) rank = wouldBeRank(ranked, mine.totals);
 
     return {
-      // Players see "Эцсийн дүн" from 15:00; a game started before then can add points until 15:10
+      // Players see "Эцсийн дүн" from 17:00; a game started before then can add points until 17:10
       final: now >= FINAL_CLOSE,
       prizes: PRIZE_TIERS,
       rows: ranked.map((p) => ({

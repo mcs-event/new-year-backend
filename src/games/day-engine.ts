@@ -28,7 +28,7 @@ export type GameDay = {
   startsAt: string;
   /** No more points after this */
   closesAt: string;
-  /** Today's playing hours (Ulaanbaatar): 12:00 until midnight, on 24 Dec until 15:00 */
+  /** Today's playing hours (Ulaanbaatar): 12:00 until midnight, on 24 Dec until 17:00 */
   hours: { opensAt: string; closesAt: string; open: boolean } | null;
 };
 
@@ -56,11 +56,11 @@ export const STARTS_AT = new Date(`${FIRST_DAY}T00:00:00+08:00`);
 
 /**
  * A game started before closing can still be finished: actions are accepted up to
- * 10 minutes after the start, even past midnight (or 24 Dec 15:00).
+ * 10 minutes after the start, even past midnight (or 24 Dec 17:00).
  */
 export const MAX_PLAY_MS = 10 * 60_000;
 
-/** The board takes no more points after this: the last game started by 15:00 has ended. */
+/** The board takes no more points after this: the last game started by 17:00 has ended. */
 export const FINAL_BOARD = new Date(FINAL_CLOSE.getTime() + MAX_PLAY_MS);
 
 const DAY_MS = 24 * 60 * 60_000;

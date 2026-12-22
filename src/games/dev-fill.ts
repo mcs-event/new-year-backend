@@ -122,7 +122,7 @@ export function fakeLeaderboard(upToDay: string, count = 170, seed = 'fill') {
   return { users, logins, attempts };
 }
 
-/** A time that day between 08:00 and 22:00 (before 15:00 on the last day). */
+/** A time that day between 08:00 and 22:00 (before 17:00 on the last day). */
 function dayTime(day: string, r: () => number) {
   const span = day === LAST_DAY ? 7 * 60 : 14 * 60;
   const minutes = 8 * 60 + Math.floor(r() * span);
