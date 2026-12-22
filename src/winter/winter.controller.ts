@@ -15,16 +15,14 @@ import { Model } from 'mongoose';
 import { UserGuard, type UserRequest } from '../auth/user.guard';
 import { UserEntity } from '../db/schemas';
 import { REVEALS, isRevealId } from '../config/reveals';
-import { previewReveal, requestNow } from '../games/dev-mode';
 import { OrganizerGuard } from '../games/organizer.guard';
 import {
   allSeatingContent,
-  seatingFilter,
-  tableOpen,
+  seatingPlanKey,
   seatingContent,
   type SeatingPlan,
 } from './seating';
-import { SAMPLE_AGENDA } from './reveal-content';
+import { AGENDA } from './reveal-content';
 
 const calendar = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Ulaanbaatar',
@@ -49,8 +47,12 @@ export class WinterController {
     return this.users.db.collection<SeatingPlan>('seatingPlans');
   }
 
-  private myPlan(id: string, admin?: boolean) {
-    return this.plans.findOne(seatingFilter(admin), {
+  private canViewTables(admin?: boolean) {
+    return admin === true || Date.now() >= Date.parse(REVEALS.table);
+  }
+
+  private myPlan(id: string) {
+    return this.plans.findOne(seatingPlanKey, {
       projection: {
         _id: 1,
         tables: { $elemMatch: { 'guests.userId': id } },
@@ -67,7 +69,9 @@ export class WinterController {
       .select('name company isAdmin -_id')
       .lean();
     if (!user) throw new NotFoundException('Оролцогч олдсонгүй');
-    const plan = await this.myPlan(req.portalUser.sub, user.isAdmin);
+    const plan = this.canViewTables(user.isAdmin)
+      ? await this.myPlan(req.portalUser.sub)
+      : null;
     return {
       seatingVisible: !!plan,
       table: plan?.tables?.[0]?.number ?? null,
@@ -82,20 +86,16 @@ export class WinterController {
   @UseGuards(UserGuard)
   async reveal(@Req() req: UserRequest, @Param('id') id: string) {
     if (!isRevealId(id)) throw new NotFoundException('Ийм хэсэг алга');
+    const user = await this.users
+      .findOne({ id: req.portalUser.sub })
+      .select('isAdmin')
+      .lean();
+    if (!user) throw new NotFoundException('Оролцогч олдсонгүй');
+    const closed = { id, open: false, revealAt: null };
     if (id === 'table') {
-      const user = await this.users
-        .findOne({ id: req.portalUser.sub })
-        .select('isAdmin')
-        .lean();
-      if (!user) throw new NotFoundException('Оролцогч олдсонгүй');
-      const plan = await this.myPlan(req.portalUser.sub, user.isAdmin);
-      // Until the reveal time the app counts down to it; after it, no plan means nothing to show
-      if (!plan)
-        return {
-          id,
-          open: false,
-          revealAt: tableOpen() ? null : REVEALS.table,
-        };
+      if (!this.canViewTables(user.isAdmin)) return closed;
+      const plan = await this.myPlan(req.portalUser.sub);
+      if (!plan) return closed;
       return {
         id,
         open: true,
@@ -103,25 +103,15 @@ export class WinterController {
         content: seatingContent(plan, req.portalUser.sub),
       };
     }
-    const revealAt = REVEALS[id];
-    const open =
-      requestNow(req).getTime() >= Date.parse(revealAt) ||
-      previewReveal(req) ||
-      // admins see the (sample) agenda before its reveal
-      !!(
-        await this.users
-          .findOne({ id: req.portalUser.sub })
-          .select('isAdmin')
-          .lean()
-      )?.isAdmin;
-    if (!open) return { id, revealAt, open: false };
-    return { id, revealAt, open: true, content: SAMPLE_AGENDA };
+    const revealAt = REVEALS.agenda;
+    if (user.isAdmin !== true) {
+      if (AGENDA.sample) return closed;
+      if (Date.now() < Date.parse(revealAt))
+        return { id, revealAt, open: false };
+    }
+    return { id, revealAt, open: true, content: AGENDA };
   }
 
-  /**
-   * Бүх ширээ: өөрийн ширээтэй ижил дүрмээр нээгдэнэ (REVEALS.table-ийн цагаас хойш,
-   * эсвэл нийтлэгдсэн үед); админ үргэлж харна.
-   */
   @Get('seating')
   @Header('Cache-Control', 'private, no-store')
   @UseGuards(UserGuard)
@@ -131,7 +121,9 @@ export class WinterController {
       .select('isAdmin')
       .lean();
     if (!user) throw new NotFoundException('Оролцогч олдсонгүй');
-    const plan = await this.plans.findOne(seatingFilter(user.isAdmin), {
+    if (!this.canViewTables(user.isAdmin))
+      throw new NotFoundException('Ширээний хуваарилалт нээгдээгүй');
+    const plan = await this.plans.findOne(seatingPlanKey, {
       projection: { tables: 1 },
     });
     if (!plan) throw new NotFoundException('Ширээний хуваарилалт нээгдээгүй');
@@ -155,7 +147,7 @@ export class WinterController {
     const fields: Partial<UserEntity> = {};
     if (body.table !== undefined) {
       if (
-        await this.plans.findOne(seatingFilter(true), {
+        await this.plans.findOne(seatingPlanKey, {
           projection: { _id: 1 },
         })
       )

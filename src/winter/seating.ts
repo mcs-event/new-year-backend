@@ -1,5 +1,3 @@
-import { REVEALS } from '../config/reveals';
-
 export type SeatingPlan = {
   _id: string;
   published: boolean;
@@ -9,15 +7,7 @@ export type SeatingPlan = {
   }[];
 };
 
-/** The table screen opens for everyone at REVEALS.table, by the server's real clock
- *  (never the DEV clock or preview header). Before that: admins, or a manual publish. */
-export const tableOpen = (now = Date.now()) => now >= Date.parse(REVEALS.table);
-
-export function seatingFilter(admin?: boolean) {
-  return admin === true || tableOpen()
-    ? { _id: '2026' }
-    : { _id: '2026', published: true };
-}
+export const seatingPlanKey = { _id: '2026' } as const;
 
 type Table = SeatingPlan['tables'][number];
 

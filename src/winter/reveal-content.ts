@@ -8,27 +8,23 @@ export type AgendaContent = {
   games: { icon: string; title: string; text: string }[];
 };
 
-export const SAMPLE_AGENDA: AgendaContent = {
-  sample: true,
+// Agenda summary — visible start times (B) and program titles (E).
+export const AGENDA: AgendaContent = {
+  sample: false,
   program: [
-    { time: '18:00', title: 'Зочдыг угтах' },
-    { time: '18:30', title: 'TechPack-ийн 5 жилийн ойн нээлт' },
-    { time: '19:00', title: 'Таван жилийн онцлох мөчүүд' },
-    { time: '19:30', title: 'Ширээ хоорондын тоглоом' },
-    { time: '20:30', title: 'Шагнал гардуулах' },
-    { time: '21:00', title: 'Шинэ жилийн баярын хөтөлбөр' },
+    { time: '17:00', title: 'Welcome' },
+    { time: '18:00', title: 'Opening' },
+    { time: '18:05', title: 'Mystery artist' },
+    { time: '18:20', title: 'Компаниудын Мэндчилгээ' },
+    { time: '19:20', title: 'Шагнал гардуулах ёслол' },
+    { time: '20:50', title: 'MCS Tech Night Show' },
+    { time: '21:50', title: 'Game' },
+    { time: '22:05', title: 'Дотоод артист' },
+    { time: '22:15', title: 'Colors хамтлаг' },
+    { time: '22:30', title: 'Баачка (Niciton)' },
+    { time: '22:40', title: "Young Mo'G" },
+    { time: '22:55', title: 'Дотоод DJ' },
+    { time: '23:25', title: 'Dj Tenuun' },
   ],
-  games: [
-    {
-      icon: 'snow',
-      title: 'Цасан бөмбөг',
-      text: 'Ширээгээрээ өрсөлдөх хурдны тоглоом · 19:30',
-    },
-    {
-      icon: 'cup',
-      title: 'Шинэ жилийн квиз',
-      text: 'TechPack-ийн 5 жилийн түүх, 20 асуулт',
-    },
-    { icon: 'gift', title: 'Нууц Санта', text: 'Бэлгээ солилцох · 20:00' },
-  ],
+  games: [],
 };
