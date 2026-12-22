@@ -115,6 +115,21 @@ export class MiniGameService {
     if (done.modifiedCount) await this.leaderboard.bump();
   }
 
+  /**
+   * The solution this attempt plays against: the player's own when it was started with
+   * one (details.perPlayer), else the day's shared one (attempts started before that).
+   */
+  private solutionOf(
+    attempt: Pick<AttemptEntity, 'userId' | 'day' | 'gameType' | 'details'>,
+    puzzle: { solution?: Record<string, unknown> } | null,
+  ): Details {
+    const solutionFor = MINI_GAMES[attempt.gameType]?.solutionFor;
+    if (attempt.details?.perPlayer && solutionFor) {
+      return solutionFor(attempt.day, attempt.userId);
+    }
+    return puzzle?.solution ?? {};
+  }
+
   /** The attempt a move or a submission is for: the live one, with its day's rules */
   private async playing(userId: string, now: Date) {
     const attempt = await this.live(userId, now);
@@ -149,7 +164,7 @@ export class MiniGameService {
       return { ...base, phase: 'intro' as const, ready: !!puzzle, sample };
     }
     const details: Details = attempt.details ?? {};
-    const solution = (puzzle?.solution ?? {}) as Details;
+    const solution = this.solutionOf(attempt, puzzle);
     if (attempt.status === 'started') {
       return {
         ...base,
@@ -165,7 +180,7 @@ export class MiniGameService {
         ),
         startedAt: attempt.startedAt.toISOString(),
         // Developer mode "show answer" only
-        devSolution: showAnswer ? puzzle?.solution : undefined,
+        devSolution: showAnswer ? solution : undefined,
       };
     }
     const { me } = await this.leaderboard.board(userId, now);
@@ -214,6 +229,8 @@ export class MiniGameService {
           tries: 0,
           moves: 0,
           progress: rules.startProgress?.(),
+          // From now on this attempt plays its own questions (see solutionOf)
+          ...(rules.solutionFor && { perPlayer: true }),
         },
       });
     } catch (err) {
@@ -278,7 +295,7 @@ export class MiniGameService {
     const moves = (details.moves as number | undefined) ?? 0;
     const result = rules.move(
       puzzle.data,
-      puzzle.solution,
+      this.solutionOf(attempt, puzzle),
       details.progress,
       move,
       now.getTime() - attempt.startedAt.getTime(),

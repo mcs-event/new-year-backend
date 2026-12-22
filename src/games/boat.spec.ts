@@ -14,6 +14,7 @@ import {
   type BoatProgress,
   type BoatSolution,
 } from './boat';
+import { MINI_GAMES } from './mini-games';
 
 const DAY = 'boat:2026-12-21';
 const { solution } = generateBoat(DAY);
@@ -365,5 +366,23 @@ describe('boat race view', () => {
       correctLane: solution.lanes[0],
     });
     expect(after.questions).toHaveLength(1);
+  });
+});
+
+describe('boat: each player their own questions', () => {
+  const solutionFor = MINI_GAMES.boat!.solutionFor!;
+  const day = '2026-12-22';
+
+  it('gives two players different questions, and one player the same every time', () => {
+    const anna = solutionFor(day, 'user-a') as BoatSolution;
+    const bold = solutionFor(day, 'user-b') as BoatSolution;
+    expect(anna.questions).not.toEqual(bold.questions);
+    expect(solutionFor(day, 'user-a')).toEqual(anna);
+    expect(anna.questions).toHaveLength(BOAT_QUESTIONS);
+  });
+
+  it("keeps the browser's data the same as the shared puzzle's", () => {
+    const shared = MINI_GAMES.boat!.build!(day);
+    expect(generateBoat(`boat:${day}:user-a`).data).toEqual(shared.data);
   });
 });
