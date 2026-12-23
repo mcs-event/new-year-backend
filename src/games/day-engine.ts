@@ -3,9 +3,10 @@ import {
   FIRST_DAY,
   GAME_TIMEZONE,
   LAST_DAY,
-  OPENS_AT,
+  PLAY_LIMIT_MS,
   SCHEDULE,
   gameForDay,
+  opensAtFor,
   type GameType,
 } from './config/schedule';
 
@@ -28,7 +29,7 @@ export type GameDay = {
   startsAt: string;
   /** No more points after this */
   closesAt: string;
-  /** Today's playing hours (Ulaanbaatar): 12:00 until midnight, on 24 Dec until 17:00 */
+  /** Today's playing hours (Ulaanbaatar): 12:00 until midnight, on 24 Dec 10:00 until 17:00 */
   hours: { opensAt: string; closesAt: string; open: boolean } | null;
 };
 
@@ -69,13 +70,21 @@ const DAY_MS = 24 * 60 * 60_000;
 export function hoursFor(day: string) {
   const midnight = new Date(`${day}T00:00:00+08:00`).getTime();
   return {
-    opensAt: new Date(`${day}T${OPENS_AT}:00+08:00`),
+    opensAt: new Date(`${day}T${opensAtFor(day)}:00+08:00`),
     closesAt: day === LAST_DAY ? FINAL_CLOSE : new Date(midnight + DAY_MS),
   };
 }
 
+type Started = { day: string; startedAt: Date; gameType?: GameType };
+const limitOf = (attempt: Started) =>
+  attempt.gameType && PLAY_LIMIT_MS[attempt.gameType];
+/** A last move made in time may reach the server a little late */
+const LIMIT_SLACK_MS = 1_500;
+
 /** Until when a started attempt still takes answers and moves */
-export function playableUntil(attempt: { day: string; startedAt: Date }) {
+export function playableUntil(attempt: Started) {
+  const limit = limitOf(attempt);
+  if (limit) return new Date(attempt.startedAt.getTime() + limit);
   return new Date(
     Math.max(
       hoursFor(attempt.day).closesAt.getTime(),
@@ -85,10 +94,10 @@ export function playableUntil(attempt: { day: string; startedAt: Date }) {
 }
 
 /** Started (a DEV clock set back can't revive a later day's game) and not past its limit */
-export const stillPlayable = (
-  attempt: { day: string; startedAt: Date },
-  now: Date,
-) => attempt.startedAt <= now && now < playableUntil(attempt);
+export const stillPlayable = (attempt: Started, now: Date) =>
+  attempt.startedAt <= now &&
+  now.getTime() <
+    playableUntil(attempt).getTime() + (limitOf(attempt) ? LIMIT_SLACK_MS : 0);
 
 export function getGameDay(now: Date): GameDay {
   const { day, time } = ubDateTime(now);
@@ -118,7 +127,7 @@ export function startRefusal(gameDay: GameDay): string | null {
   if (!gameDay.hours) return 'Өнөөдрийн тоглоом нээлттэй биш байна';
   if (gameDay.hours.open) return null;
   return new Date(gameDay.now) < new Date(gameDay.hours.opensAt)
-    ? `Тоглоом ${OPENS_AT}-д нээгдэнэ`
+    ? `Тоглоом ${opensAtFor(gameDay.day)}-д нээгдэнэ`
     : 'Өнөөдрийн тоглоом хаагдсан';
 }
 

@@ -131,7 +131,7 @@ describe('developer mode', () => {
   });
 });
 
-describe('opening hours (12:00 until midnight, 24 Dec until 17:00)', () => {
+describe('opening hours (12:00 until midnight, 24 Dec 10:00 until 17:00)', () => {
   const ub = (s: string) => new Date(`${s}+08:00`);
 
   it('refuses a start at 11:59 and allows one at 12:00 and 23:59', () => {
@@ -149,6 +149,16 @@ describe('opening hours (12:00 until midnight, 24 Dec until 17:00)', () => {
       game: 'snowrun',
       hours: { open: false },
     });
+  });
+
+  it('opens 24 Dec at 10:00, the day before still at 12:00', () => {
+    expect(startRefusal(at('2026-12-24T09:59:59+08:00'))).toBe(
+      'Тоглоом 10:00-д нээгдэнэ',
+    );
+    expect(startRefusal(at('2026-12-24T10:00:00+08:00'))).toBeNull();
+    expect(startRefusal(at('2026-12-23T11:59:59+08:00'))).toBe(
+      'Тоглоом 12:00-д нээгдэнэ',
+    );
   });
 
   it('closes 24 Dec at 17:00', () => {
@@ -172,5 +182,17 @@ describe('opening hours (12:00 until midnight, 24 Dec until 17:00)', () => {
     const final = { day: '2026-12-24', startedAt: ub('2026-12-24T16:59:00') };
     expect(playableUntil(final)).toEqual(ub('2026-12-24T17:09:00'));
     expect(FINAL_BOARD).toEqual(ub('2026-12-24T17:10:00'));
+  });
+
+  it('Christmas Pairs ends a minute after its start', () => {
+    const pairs = {
+      day: '2026-12-24',
+      gameType: 'memory' as const,
+      startedAt: ub('2026-12-24T10:00:00'),
+    };
+    expect(playableUntil(pairs)).toEqual(ub('2026-12-24T10:01:00'));
+    // A move made in the last second may arrive just after it
+    expect(stillPlayable(pairs, ub('2026-12-24T10:01:01'))).toBe(true);
+    expect(stillPlayable(pairs, ub('2026-12-24T10:01:02'))).toBe(false);
   });
 });
