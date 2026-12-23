@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import type { GameType } from './config/schedule';
+import { PLAY_LIMIT_MS, type GameType } from './config/schedule';
 import {
   getGameDay,
   playableUntil,
@@ -79,7 +79,8 @@ export class MiniGameService {
 
   /**
    * The player's mini game in progress, if it still takes moves: its day's hours, or up to
-   * 10 minutes after the start (a game started at 23:58 can be finished after midnight).
+   * 10 minutes after the start (a game started at 23:58 can be finished after midnight);
+   * a game against the clock only until its time is up (PLAY_LIMIT_MS).
    * One past that is closed as expired.
    */
   private async live(userId: string, now: Date) {
@@ -113,6 +114,21 @@ export class MiniGameService {
       },
     );
     if (done.modifiedCount) await this.leaderboard.bump();
+  }
+
+  /**
+   * The solution this attempt plays against: the player's own when it was started with
+   * one (details.perPlayer), else the day's shared one (attempts started before that).
+   */
+  private solutionOf(
+    attempt: Pick<AttemptEntity, 'userId' | 'day' | 'gameType' | 'details'>,
+    puzzle: { solution?: Record<string, unknown> } | null,
+  ): Details {
+    const solutionFor = MINI_GAMES[attempt.gameType]?.solutionFor;
+    if (attempt.details?.perPlayer && solutionFor) {
+      return solutionFor(attempt.day, attempt.userId);
+    }
+    return puzzle?.solution ?? {};
   }
 
   /** The attempt a move or a submission is for: the live one, with its day's rules */
@@ -149,7 +165,7 @@ export class MiniGameService {
       return { ...base, phase: 'intro' as const, ready: !!puzzle, sample };
     }
     const details: Details = attempt.details ?? {};
-    const solution = (puzzle?.solution ?? {}) as Details;
+    const solution = this.solutionOf(attempt, puzzle);
     if (attempt.status === 'started') {
       return {
         ...base,
@@ -165,7 +181,7 @@ export class MiniGameService {
         ),
         startedAt: attempt.startedAt.toISOString(),
         // Developer mode "show answer" only
-        devSolution: showAnswer ? puzzle?.solution : undefined,
+        devSolution: showAnswer ? solution : undefined,
       };
     }
     const { me } = await this.leaderboard.board(userId, now);
@@ -214,6 +230,8 @@ export class MiniGameService {
           tries: 0,
           moves: 0,
           progress: rules.startProgress?.(),
+          // From now on this attempt plays its own solution (see solutionOf)
+          ...(rules.solutionFor && { perPlayer: true }),
         },
       });
     } catch (err) {
@@ -278,7 +296,7 @@ export class MiniGameService {
     const moves = (details.moves as number | undefined) ?? 0;
     const result = rules.move(
       puzzle.data,
-      puzzle.solution,
+      this.solutionOf(attempt, puzzle),
       details.progress,
       move,
       now.getTime() - attempt.startedAt.getTime(),
@@ -324,7 +342,7 @@ export class MiniGameService {
   private elapsed(attempt: AttemptDoc, now: Date, minMs: number) {
     const durationMs = now.getTime() - attempt.startedAt.getTime();
     if (durationMs < minMs) throw new BadRequestException(TOO_FAST);
-    return durationMs;
+    return Math.min(durationMs, PLAY_LIMIT_MS[attempt.gameType] ?? Infinity);
   }
 
   private async finish(

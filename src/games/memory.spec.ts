@@ -7,6 +7,7 @@ import {
   startProgress,
   type MemoryProgress,
 } from './memory';
+import { MINI_GAMES } from './mini-games';
 
 const { solution } = buildMemory('2026-12-24');
 const layout = solution.layout;
@@ -48,6 +49,12 @@ describe('memoryMove', () => {
     expect(r.outcome).toBe('match');
     expect(r.progress.moves).toBe(10);
     expect(r.finished).toEqual({ score: 1000, solved: true });
+  });
+
+  it('each pair found is 60 points so far, in case the time runs out', () => {
+    expect(play(pairs[0]).score).toBe(60);
+    expect(play(pairs.slice(0, 7).flat()).score).toBe(420);
+    expect(play([...pairs[0], pairs[1][0], pairs[2][0]]).score).toBe(undefined);
   });
 
   it('a miss costs a move and turns both cards back', () => {
@@ -92,5 +99,18 @@ describe('memoryView', () => {
         .sort((a, b) => a - b),
     ).toEqual([pairs[0][0], pairs[0][1], pairs[3][0]].sort((a, b) => a - b));
     expect(Object.keys(memoryView(layout, p, true).faces)).toHaveLength(20);
+  });
+});
+
+describe('memory: each player their own layout', () => {
+  const solutionFor = MINI_GAMES.memory!.solutionFor!;
+
+  it('gives two players different layouts, and one player the same every time', () => {
+    const first = solutionFor('2026-12-24', 'user-a');
+    expect(first).not.toEqual(solutionFor('2026-12-24', 'user-b'));
+    expect(solutionFor('2026-12-24', 'user-a')).toEqual(first);
+    expect((first.layout as string[]).slice().sort()).toEqual(
+      layout.slice().sort(),
+    );
   });
 });

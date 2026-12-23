@@ -17,7 +17,7 @@ If anything in this spec conflicts with the existing code, or a decision is uncl
 - **50 cash prizes** (1,000,000₮ total). 4 organisers are excluded from prizes.
 - Timezone everywhere: **Asia/Ulaanbaatar (UTC+8)**. A "day" is 00:00–23:59 Ulaanbaatar time.
 - **Opening hours: each day's game opens at 12:00 and closes at 23:59:59** (section 10). Daily login points still count from 00:00.
-- **Final close: 24 December 2026, 15:00.** The last day is open 12:00–15:00; after that nobody can start a game. The leaderboard shows "Эцсийн дүн" (final results). The party starts 18:00.
+- **Final close: 24 December 2026, 17:00.** The last day is open 10:00–17:00; after that nobody can start a game. The leaderboard shows "Эцсийн дүн" (final results). The party starts 18:00.
 
 ### Schedule
 
@@ -33,7 +33,7 @@ If anything in this spec conflicts with the existing code, or a decision is uncl
 | 12-21 | Mon | Завь ба бодлого (Boat race) | generated |
 | 12-22 | Tue | Trivia | content/trivia.json |
 | 12-23 | Wed | Christmas Pairs (Memory match) | generated |
-| 12-24 | Thu | Trivia finale (closes 15:00) | content/trivia.json |
+| 12-24 | Thu | Trivia finale (closes 17:00) | content/trivia.json |
 
 Keep the schedule in one config file (`config/schedule.ts`; in this repo `new-year-backend/src/games/config/schedule.ts`) so mini games can be swapped between days after testing.
 
@@ -100,7 +100,7 @@ Every game day is worth up to **1,000 points**, so trivia days and mini-game day
 
 | Source | Points |
 |---|---|
-| Daily login (first visit each day, until 24th 15:00) | 10 per day, max 110 |
+| Daily login (first visit each day, until 24th 17:00) | 10 per day, max 110 |
 | Trivia, per question (3 questions) | 200 if correct + up to 133 speed bonus (a perfect day = 999) |
 | Mini game | 600 for finishing + up to 400 bonus (rules per game) |
 
@@ -224,8 +224,9 @@ Every mini game needs:
 
 ### 8.6 Christmas Pairs (Memory match), last day
 - 20 cards face down (5 columns × 4 rows), 10 pairs of voxel icons. The whole board shows on a phone without scrolling. Flip two: a pair stays open, a miss turns back after about a second.
-- The layout comes from the day's seed and stays on the server; each flip is a move that reveals one card only.
-- Two flipped cards = 1 move. Score: 600 for all pairs + bonus 400 at 10 moves, falling linearly to 0 at 40. Time only breaks ties.
+- Each player gets their own layout, from a seed with the day and their id, so a screenshot of a finished board helps nobody else. It stays on the server; each flip is a move that reveals one card only.
+- **One minute per player**, from the start (a reload doesn't stop the clock). When it runs out, the pairs found so far count: 60 points each.
+- Two flipped cards = 1 move. Score: 600 for all pairs + bonus 400 at 10 moves, falling linearly to 0 at 40. Time only breaks ties; running out counts as the full minute.
 - Minimum plausible time: 5 seconds.
 
 ---
@@ -252,7 +253,7 @@ Every mini game needs:
 - The player's own row is always pinned at the bottom, showing their rank, points and points needed to reach rank 50.
 - **Organisers** (`is_organizer = true`, 4 people): shown on the leaderboard with a "Зохион байгуулагч" badge, with **no rank number and no prize**. They're skipped when counting prize ranks, so the 50 prizes always go to 50 non-organisers.
 - `is_test` and `disqualified` users are hidden from the public leaderboard.
-- After 24 Dec 15:00: the title changes to "Эцсийн дүн". A game started before 15:00 can still finish (up to 10 minutes), so the board takes its last points by 15:10 and is frozen from then on. The organiser winners list counts as final from 15:10.
+- After 24 Dec 17:00: the title changes to "Эцсийн дүн". A game started before 17:00 can still finish (up to 10 minutes), so the board takes its last points by 17:10 and is frozen from then on. The organiser winners list counts as final from 17:10.
 
 ---
 
@@ -261,10 +262,10 @@ Every mini game needs:
 - One server function `getGameDay()` returns the current Ulaanbaatar date and state:
   - before 14 Dec: "Удахгүй" countdown
   - 14–24 Dec: active day
-  - 24 Dec 15:00 and after: closed
+  - 24 Dec 17:00 and after: closed
 - The browser never decides the day; it asks the server.
 - **Opening hours, enforced on the server** (`hoursFor()` in `day-engine.ts`):
-  - every game day: a game can be started from **12:00 to 23:59:59**; 24 Dec: **12:00 to 14:59:59**
+  - every game day: a game can be started from **12:00 to 23:59:59**; 24 Dec: **10:00 to 16:59:59**
   - before 12:00 the game card shows "12:00-д нээгдэнэ" with a countdown; at 12:00 it opens by itself
   - a game started before closing can be finished: answers and moves are accepted until **10 minutes after its start** (`MAX_PLAY_MS`), even past midnight; nobody can start one after closing
   - a game left open past that limit is closed as expired (its day counts as played)
@@ -278,7 +279,7 @@ Every mini game needs:
 Enabled only when `DEV_MODE=true` **and** the app is not running in production. It must be impossible to enable in production.
 
 - A floating "DEV" panel with:
-  - a **day picker** (13–25 Dec plus a time field) that overrides `getGameDay()` for the current session, to test every day, the 11:59 / 12:00 opening, 23:59, the 15:00 close and "before start"
+  - a **day picker** (13–25 Dec plus a time field) that overrides `getGameDay()` for the current session, to test every day, the 11:59 / 12:00 opening, 23:59, the 17:00 close and "before start"
   - **switch test user**: 5 seeded test accounts, so you can play without Microsoft login locally
   - **reset my attempt** for the selected day
   - **fill leaderboard**: 170 fake players with realistic Mongolian names and scores, to test ranks, ties and organiser badges

@@ -53,6 +53,15 @@ export const LAST_DAY = SCHEDULE[SCHEDULE.length - 1].day;
 
 /** Each game day's game opens at this Ulaanbaatar time (and closes at midnight). */
 export const OPENS_AT = '12:00';
+/** The last day opens earlier, because it also closes early. */
+export const LAST_DAY_OPENS_AT = '10:00';
+export const opensAtFor = (day: string) =>
+  day === LAST_DAY ? LAST_DAY_OPENS_AT : OPENS_AT;
+
+/** Games against the clock: this long from the start, then the points so far count. */
+export const PLAY_LIMIT_MS: Partial<Record<GameType, number>> = {
+  memory: 60_000,
+};
 
 /** The last day closes early: no new games after 24 Dec 17:00 Ulaanbaatar. */
 export const FINAL_CLOSE = new Date('2026-12-24T17:00:00+08:00');

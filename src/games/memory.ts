@@ -1,5 +1,6 @@
 // Christmas Pairs (GAMES_SPEC §8.6): 20 cards, 10 pairs. The layout comes from the day's
 // seed and stays on the server; each flip is a move that reveals one card only.
+import { PLAY_LIMIT_MS } from './config/schedule';
 import { seededShuffle } from './content';
 
 /** Card faces; the browser draws each id as a voxel icon */
@@ -20,6 +21,8 @@ export const ROWS = 4;
 export const COLS = 5;
 const CARDS = MEMORY_ICONS.length * 2;
 const FINISH = 600;
+/** Each pair found counts, also when the minute runs out before the last one */
+const PAIR_POINTS = FINISH / MEMORY_ICONS.length;
 const PERFECT_MOVES = MEMORY_ICONS.length;
 const ZERO_MOVES = 40;
 
@@ -32,10 +35,11 @@ export function memoryBonus(moves: number): number {
   );
 }
 
-export function buildMemory(day: string) {
+/** With userId: that player's own layout (MINI_GAMES.memory.solutionFor) */
+export function buildMemory(day: string, userId?: string) {
   const layout = seededShuffle(
     MEMORY_ICONS.flatMap((icon) => [icon, icon]),
-    `memory:${day}`,
+    userId ? `memory:${day}:${userId}` : `memory:${day}`,
   );
   return { data: { rows: ROWS, cols: COLS }, solution: { layout } };
 }
@@ -64,6 +68,8 @@ export function memoryMove(
 ): {
   outcome: MemoryOutcome;
   progress: MemoryProgress;
+  /** Points so far, kept on the attempt in case the time runs out */
+  score?: number;
   finished?: { score: number; solved: boolean };
 } {
   const p = before ?? startProgress();
@@ -93,6 +99,7 @@ export function memoryMove(
   return {
     outcome: 'match',
     progress: { matched, open: null, moves, last: null },
+    score: (matched.length / 2) * PAIR_POINTS,
     finished: done
       ? { score: FINISH + memoryBonus(moves), solved: true }
       : undefined,
@@ -118,5 +125,6 @@ export function memoryView(
     last: p.last,
     moves: p.moves,
     pairs: CARDS / 2,
+    limitMs: PLAY_LIMIT_MS.memory!,
   };
 }

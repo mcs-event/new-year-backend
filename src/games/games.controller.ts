@@ -88,7 +88,10 @@ export class GamesController {
    */
   private async expireStale(userId: string, now: Date) {
     const started = await this.attempts
-      .find({ userId, status: 'started' }, { day: 1, startedAt: 1 })
+      .find(
+        { userId, status: 'started' },
+        { day: 1, startedAt: 1, gameType: 1 },
+      )
       .lean();
     const stale = started.filter(
       (a) => a.startedAt <= now && !stillPlayable(a, now),

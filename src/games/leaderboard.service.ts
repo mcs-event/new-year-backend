@@ -13,7 +13,7 @@ import {
 } from 'rxjs';
 import { AppStateEntity, UserEntity } from '../db/schemas';
 import { DAILY_LOGIN_POINTS, PRIZE_TIERS } from './config/prizes';
-import { FINAL_CLOSE } from './config/schedule';
+import { FINAL_CLOSE, PLAY_LIMIT_MS } from './config/schedule';
 import { FINAL_BOARD, getGameDay } from './day-engine';
 import { AttemptEntity, DailyLoginEntity } from './game.schemas';
 import {
@@ -101,7 +101,15 @@ export class LeaderboardService {
                 $cond: [
                   { $eq: ['$status', 'finished'] },
                   { $ifNull: ['$durationMs', 0] },
-                  0,
+                  // Out of time in Christmas Pairs counts as the whole minute,
+                  // so it never wins a tie against somebody who finished
+                  {
+                    $cond: [
+                      { $eq: ['$gameType', 'memory'] },
+                      PLAY_LIMIT_MS.memory,
+                      0,
+                    ],
+                  },
                 ],
               },
             },
@@ -192,6 +200,8 @@ export class LeaderboardService {
     return {
       // Players see "Эцсийн дүн" from 17:00; a game started before then can add points until 17:10
       final: now >= FINAL_CLOSE,
+      /** From 17:10 no place can change any more */
+      settled: now >= FINAL_BOARD,
       prizes: PRIZE_TIERS,
       rows: ranked.map((p) => ({
         rank: p.rank,
