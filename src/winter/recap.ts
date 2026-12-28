@@ -3,6 +3,7 @@
 // Дотоод <script>-ийг өөрчилж болохгүй: frontend түүнийг CSP hash-аар шалгадаг.
 
 import { COVER_ART, COVER_STYLE } from './recap-cover';
+import { THEME_STYLE } from './recap-theme';
 
 /** Нэг хүний тоймоос уншсан мэдээлэл; ижил хүмүүсийг үүгээр олно */
 export type RecapPerson = {
@@ -241,7 +242,7 @@ function expandable(slide: string, group: RecapPerson[]) {
   );
 }
 
-const STYLE = `<style>${COVER_STYLE}
+const STYLE = `<style>${THEME_STYLE}${COVER_STYLE}
 .more details{width:100%}
 .more summary{cursor:pointer;list-style:none;min-height:32px;display:flex;align-items:center;gap:8px;color:var(--ac)}
 .more summary::-webkit-details-marker{display:none}
@@ -322,7 +323,7 @@ function reword(slide: string) {
   return slide
     .replace(
       'Энэ хугацаанд Дэлхий таныг хэчнээн км тээсэн бол?',
-      'Таныг ажилд орсноос хойш Дэлхий нарыг тойрон хэдэн км явсан бэ?',
+      'Таныг ажилд орсноос хойш Дэлхий нарыг тойрон хэдэн км аялсан бэ?',
     )
     .replace(
       'Нарыг тойрон таныг тээж',
@@ -331,9 +332,9 @@ function reword(slide: string) {
     .replace('замыг туулсан.', 'зам туулжээ.')
     .replace('</b>бүтэн тойрог', '</b>удаа нарыг тойрсон')
     .replace(
-      /data-to="(\d+)"([^>]*>[^<]*<\/b><small>)-р гишүүн/,
+      /--fs:\d+px"><b class="n" data-to="(\d+)"([^>]*>[^<]*<\/b><small)>-р гишүүн/,
       (_, value: string, between: string) =>
-        `data-to="${value}"${between}${ordinalSuffix(Number(value))} гишүүн`,
+        `--fs:84px"><b class="n" data-to="${value}"${between} style="font-size:20px">${ordinalSuffix(Number(value))} гишүүн`,
     )
     .replace(
       /Та хамт олны (\d+)-р гишүүн/g,
@@ -357,6 +358,7 @@ function reword(slide: string) {
       'Хоёр талыг холбож, бүгдийг зохицуулдаг самбарчин.',
       'Хоёр талыг эвлэрүүлж, бүгдийг зохицуулдаг хүн.',
     )
+    .replace('Танай хоёрын төстэй байдал', 'Та хоёрын төстэй байдал')
     .replace('<dt>Эрч хүч</dt>', '<dt>Эрч хүчтэй цаг</dt>')
     .replace('<dd>18 цагаас</dd>', '<dd>18 цагаас хойш</dd>')
     .replace(
@@ -366,6 +368,19 @@ function reword(slide: string) {
     .replaceAll('нэгдсэнээс хойш', 'ажилд орсноос хойш')
     .replaceAll('нэгдсэн', 'ажилд орсон');
 }
+
+/** "Та бол…" гэсэн завсрын слайдыг алгасаж, асуултын хөшигний ард шууд хариултыг нь тавина */
+const mergeWhoSlides = (html: string) =>
+  html.replace(
+    /<section[^>]*>(<div class="q">(?:(?!<\/section>)[\s\S])*?<\/div>)<div class="in rev">(?:(?!<\/section>)[\s\S])*?Таны баримтуудыг нэгтгэвэл(?:(?!<\/section>)[\s\S])*<\/section>\s*<section class="([^"]*)"([^>]*)><div class="in">/,
+    '<section class="$2 tease"$3>$1<div class="in rev">',
+  );
+
+const REMOVED_SLIDES = [
+  'Таны төрсөн өдрийн тоо',
+  'Таны азын өдөр',
+  'Гэр бүлдээ та',
+];
 
 export function refreshRecap(
   html: string,
@@ -377,12 +392,12 @@ export function refreshRecap(
   const others = people.filter((person) => person.id !== id);
   const birthday = me?.birthday.split('-').map(Number);
 
-  return html
+  return mergeWhoSlides(html)
     .replace('</head>', `${STYLE}</head>`)
     .replace(/<section[\s\S]*?<\/section>/g, (original) => {
       let slide = original;
       const lead = /<p class="lead">([^<]*)</.exec(slide)?.[1] ?? '';
-      if (lead === 'Таны төрсөн өдрийн тоо') return '';
+      if (REMOVED_SLIDES.includes(lead)) return '';
       if (lead === 'Таны нутаг' && slide.includes('>Улаанбаатар</div>'))
         return '';
       if (me && lead.startsWith('Мэргэжлийн нөхдүүд'))
@@ -413,13 +428,6 @@ export function refreshRecap(
             : 'Хамт олон дунд тантай ижил ордтой хүн алга.</p>',
         );
       }
-      if (me && lead === 'Таны азын өдөр')
-        slide = slide
-          .replace(lead, 'Таны азтай өдөр')
-          .replace(
-            /(<li class="me">([^<]*)<[\s\S]*?<\/ul>)/,
-            `$1<p class="note">Зурхайд ${me.zodiac} ордыг $2 гарагтай холбодог.</p>`,
-          );
       if (me?.birthday && / төрсөн$/.test(lead))
         slide = expandable(
           slide,

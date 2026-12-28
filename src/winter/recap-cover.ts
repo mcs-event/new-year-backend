@@ -38,13 +38,22 @@ const BUILDINGS = [
   [678, 38, 200],
   [720, 80, 134],
 ];
+/** Сайтын pixel хотын барилгуудын өнгө (RecapCitySlide.tsx) */
+const ROOFS = [
+  '#4b8493',
+  '#6478a4',
+  '#2f8a68',
+  '#ad7967',
+  '#8263a0',
+  '#5473a5',
+];
 /** x, y, радиус, өнгө */
 const FIREWORKS = [
-  [548, 62, 38, '#ff7a59'],
+  [548, 62, 38, '#c8323c'],
   [566, 318, 24, '#8fb4ff'],
-  [404, 36, 18, '#f4b942'],
+  [404, 36, 18, '#e8b54a'],
   [690, 128, 44, '#8fb4ff'],
-  [128, 110, 34, '#ff7a59'],
+  [128, 110, 34, '#c8323c'],
 ] as const;
 const SNOW = Array.from({ length: 20 }, (_, i) => 14 + i * 40);
 const GROUND = 260;
@@ -61,7 +70,7 @@ const city = BUILDINGS.map(([x, width, height], i) => {
     for (let wx = x + 7; wx < x + width - 8; wx += 12)
       if ((wx * 7 + wy * 3 + i) % 5 < 2)
         windows.push(`<rect x="${wx}" y="${wy}" width="5" height="7"/>`);
-  return `<rect x="${x}" y="${top}" width="${width}" height="${height}" fill="${i % 2 ? '#2b4690' : '#223a7c'}"/><g fill="#f4b942" opacity=".55">${windows.join('')}</g>`;
+  return `<rect x="${x}" y="${top}" width="${width}" height="${height}" fill="${ROOFS[i % ROOFS.length]}"/><rect x="${x - 2}" y="${top - 4}" width="${width + 4}" height="6" fill="#f4f7fb"/><g fill="#ffe6a7">${windows.join('')}</g>`;
 }).join('');
 
 const fireworks = FIREWORKS.map(([x, y, radius, color], i) => {
@@ -88,19 +97,19 @@ export const COVER_ART =
     'cv-city',
     GROUND,
     'YMax',
-    '<defs><linearGradient id="cvf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1536" stop-opacity="0"/><stop offset=".55" stop-color="#0b1536" stop-opacity=".72"/><stop offset="1" stop-color="#0b1536" stop-opacity=".95"/></linearGradient></defs>' +
+    '<defs><linearGradient id="cvf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1536" stop-opacity=".12"/><stop offset=".55" stop-color="#0b1536" stop-opacity=".72"/><stop offset="1" stop-color="#0b1536" stop-opacity=".95"/></linearGradient></defs>' +
       `${city}<rect width="800" height="${GROUND}" fill="url(#cvf)"/>`,
   ) +
   svg('cv-snow', 700, 'YMid', `<g fill="#fff" opacity=".7">${snow}</g>`);
 
 export const COVER_STYLE = `
-.cover{background:linear-gradient(#070d26,#152760 62%,#2c2259)}
+.cover{background:linear-gradient(#0d1a3d,#1a3270)}
 .cv{position:absolute;left:0;width:100%}
 .cv-sky{top:0;height:62%}
 .cv-city{bottom:0;height:42%}
 .cv-snow{top:0;height:100%}
 @media(max-width:539px) and (min-height:611px){.v.cover .yr{font-size:min(46vw,calc((100dvh - 390px) / 1.7),200px)}}
-.cover .yr{text-shadow:0 6px 0 rgba(0,0,0,.28),0 0 46px rgba(244,185,66,.45)}
+.cover .yr{text-shadow:0 6px 0 rgba(0,0,0,.28),0 0 46px rgba(232,181,74,.45)}
 .cover .lead{color:var(--ac)}
 .cover .big,.cover .tail,.cover .note{text-shadow:0 2px 10px rgba(7,13,38,.8)}
 .tw{animation:tw 3.6s ease-in-out infinite}
