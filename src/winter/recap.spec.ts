@@ -150,8 +150,10 @@ describe('recap refresh', () => {
     expect(html.match(/Нэр\d/g)).toEqual(['Нэр2', 'Нэр3', 'Нэр4']);
   });
 
-  it('drops the birth number slide and spells out the energy hours', () => {
+  it('drops the birth number, lucky day and sibling slides and spells out the energy hours', () => {
     expect(refresh(slide('Таны төрсөн өдрийн тоо', '<b>7</b>'))).toBe('');
+    expect(refresh(slide('Таны азын өдөр', '<ul></ul>'))).toBe('');
+    expect(refresh(slide('Гэр бүлдээ та', '<b>Отгон</b>'))).toBe('');
     expect(
       refresh(slide('Төстэй', '<dt>Эрч хүч</dt><dd>18 цагаас</dd>')),
     ).toContain('<dt>Эрч хүчтэй цаг</dt><dd>18 цагаас хойш</dd>');
@@ -181,6 +183,16 @@ describe('recap refresh', () => {
     expect(
       refresh(slide('Төстэй', '<dt>Орчин</dt><dd>Ойр хүмүүстэй</dd>')),
     ).toContain('<dt>Дуртай орчин</dt><dd>Ойр дотны хүмүүсийн дунд</dd>');
+  });
+
+  it('opens the "who are you" question straight onto the answer', () => {
+    const question = '<div class="q"><p>Та хэн бэ?</p></div>';
+    const html = refresh(
+      `<section class="v t-navy tease" data-t="navy">${question}<div class="in rev"><p class="lead">Таны баримтуудыг нэгтгэвэл</p></div></section>\n<section class="v t-gold" data-t="gold"><div class="in"><p class="lead">Та бол</p></div></section>`,
+    );
+    expect(html).toBe(
+      `<section class="v t-gold tease" data-t="gold">${question}<div class="in rev"><p class="lead">Та бол</p></div></section>`,
+    );
   });
 
   it('hides only the Ulaanbaatar home slide', () => {
