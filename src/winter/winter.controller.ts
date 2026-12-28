@@ -22,6 +22,13 @@ import {
   seatingContent,
   type SeatingPlan,
 } from './seating';
+import {
+  recapPeoplePipeline,
+  refreshRecap,
+  toRecapPerson,
+  type RecapPerson,
+  type RecapPersonRow,
+} from './recap';
 import { AGENDA } from './reveal-content';
 
 const calendar = new Intl.DateTimeFormat('en-CA', {
@@ -45,6 +52,27 @@ export class WinterController {
 
   private get plans() {
     return this.users.db.collection<SeatingPlan>('seatingPlans');
+  }
+
+  /** Хүн бүрийн бэлэн тойм (HTML): `_id` нь хэрэглэгчийн id */
+  private get recaps() {
+    return this.users.db.collection<{ _id: string; html: string }>(
+      'personalWrapped2026v4',
+    );
+  }
+
+  /** Тоймууд өөрчлөгддөггүй тул нэг л удаа уншина; уншиж чадаагүй бол дараагийн хүсэлт дахин оролдоно */
+  private recapPeople?: Promise<RecapPerson[]>;
+  private loadRecapPeople() {
+    this.recapPeople ??= this.recaps
+      .aggregate<RecapPersonRow>(recapPeoplePipeline)
+      .toArray()
+      .then((rows) => rows.map(toRecapPerson))
+      .catch((error: unknown) => {
+        this.recapPeople = undefined;
+        throw error;
+      });
+    return this.recapPeople;
   }
 
   private canViewTables(admin?: boolean) {
@@ -128,6 +156,28 @@ export class WinterController {
     });
     if (!plan) throw new NotFoundException('Ширээний хуваарилалт нээгдээгүй');
     return { tables: allSeatingContent(plan, req.portalUser.sub) };
+  }
+
+  /** Нэвтэрсэн хүний өөрийнх нь тойм. Дэлгэц нь одоогоор зөвхөн админд нээлттэй */
+  @Get('recap/me')
+  @Header('Cache-Control', 'private, no-store')
+  @UseGuards(UserGuard)
+  async recap(@Req() req: UserRequest) {
+    const user = await this.users
+      .findOne({ id: req.portalUser.sub })
+      .select('isAdmin')
+      .lean();
+    if (!user) throw new NotFoundException('Оролцогч олдсонгүй');
+    if (!user.isAdmin) throw new NotFoundException('Тойм нээгдээгүй');
+    const recap = await this.recaps.findOne(
+      { _id: req.portalUser.sub },
+      { projection: { _id: 0, html: 1 } },
+    );
+    if (!recap) throw new NotFoundException('Тойм олдсонгүй');
+    const people = await this.loadRecapPeople();
+    return {
+      html: refreshRecap(recap.html, req.portalUser.sub, people, today()),
+    };
   }
 
   /** Зохион байгуулагч оролцогчийн шинэ жилийн профайлыг тохируулна */
